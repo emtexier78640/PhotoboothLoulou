@@ -1,0 +1,5000 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#ec2a74" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Photobooth — Lou-anne Le Strat</title>
+
+  <!-- Polices Google Fonts correspondant exactement aux maquettes (Serif éditorial, Script calligraphique, Sans condensé) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alumni+Sans+SC:wght@400;500;600&family=Imperial+Script&family=Libertinus+Serif+Display&family=Libertinus+Serif&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --cream: #fff6ea;
+      --cream-card: #fff6ea;
+      --cream-slot: #fcdde8;
+      --burgundy: #ec2a74;
+      --burgundy-dark: #c81d5e;
+      --burgundy-muted: #f5a3c3;
+      --pattern-dot: rgba(236, 42, 116, 0.075);
+      --font-serif: 'Libertinus Serif Display', 'Libertinus Serif', Georgia, serif;
+      --font-script: 'Imperial Script', cursive;
+      --font-condensed: 'Alumni Sans SC', 'Barlow Condensed', -apple-system, BlinkMacSystemFont, sans-serif;
+      --stripe-size: 18px;
+      --frame-inset: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--cream);
+      color: var(--burgundy);
+      font-family: var(--font-condensed);
+    }
+
+    /* =========================================================================
+       CADRE GLOBAL "CARTE À JOUER" + BORDURE DAMIER / RAYURES BORDEAUX & CRÈME
+    ========================================================================= */
+    .outer-stripes-top,
+    .outer-stripes-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: var(--stripe-size);
+      background: repeating-linear-gradient(
+        90deg,
+        var(--burgundy) 0px,
+        var(--burgundy) var(--stripe-size),
+        var(--cream) var(--stripe-size),
+        var(--cream) calc(var(--stripe-size) * 2)
+      );
+      z-index: 40;
+      pointer-events: none;
+    }
+    .outer-stripes-top { top: 0; }
+    .outer-stripes-bottom { bottom: 0; }
+
+    .outer-stripes-left,
+    .outer-stripes-right {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: var(--stripe-size);
+      background: repeating-linear-gradient(
+        180deg,
+        var(--burgundy) 0px,
+        var(--burgundy) var(--stripe-size),
+        var(--cream) var(--stripe-size),
+        var(--cream) calc(var(--stripe-size) * 2)
+      );
+      z-index: 40;
+      pointer-events: none;
+    }
+    .outer-stripes-left { left: 0; }
+    .outer-stripes-right { right: 0; }
+
+    /* Masques d'angle pour la bordure rayée */
+    .board-frame {
+      position: fixed;
+      inset: var(--frame-inset);
+      border: 1.5px solid var(--burgundy);
+      background-color: var(--cream);
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    /* Double filet intérieur uni (sans damier ni points) */
+    .board-frame::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1px solid rgba(236, 42, 116, 0.55);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Coins Dame de Cœur (Q ♥) */
+    .queen-corner {
+      position: fixed;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 0.95;
+      color: var(--burgundy);
+      pointer-events: none;
+      font-family: var(--font-serif);
+    }
+
+    .queen-corner .q-letter {
+      font-size: 2.3rem;
+      font-weight: 600;
+    }
+
+    .queen-corner .q-heart {
+      font-size: 1.55rem;
+      margin-top: 2px;
+    }
+
+    .queen-corner.top-left {
+      top: 40px;
+      left: 44px;
+    }
+
+    .queen-corner.bottom-right {
+      bottom: 40px;
+      right: 44px;
+      transform: rotate(180deg);
+    }
+
+    /* Boutons en haut à droite : E-MAILS (X) & PLEIN ÉCRAN */
+    .top-bar-right {
+      position: fixed;
+      top: 42px;
+      right: 54px;
+      z-index: 35;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .pill-outline-sm {
+      background: var(--cream);
+      border: 1.5px solid var(--burgundy);
+      color: var(--burgundy);
+      padding: 7px 20px;
+      border-radius: 999px;
+      font-family: var(--font-condensed);
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .pill-outline-sm:hover,
+    .pill-outline-sm:active {
+      background: var(--burgundy);
+      color: var(--cream);
+    }
+
+    /* Gestion des écrans */
+    .screen {
+      position: absolute;
+      inset: var(--frame-inset);
+      z-index: 10;
+      display: none;
+      padding: 28px 52px;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .screen.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* Étoiles décoratives 4 branches */
+    .deco-star {
+      position: absolute;
+      color: var(--burgundy);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* =========================================================================
+       ÉCRAN 1 : ACCUEIL (PHOTO des 20 ans BOOTH)
+    ========================================================================= */
+    #screen-home {
+      align-items: center;
+      justify-content: space-between;
+      gap: 40px;
+    }
+
+    .home-left {
+      flex: 1.05;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      padding-left: 10px;
+    }
+
+    .home-theme-tag {
+      font-size: 1.25rem;
+      letter-spacing: 4.5px;
+      text-transform: uppercase;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--burgundy);
+    }
+
+    .home-logo-stack {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 0.88;
+      margin: 4px 0 22px;
+    }
+
+    .home-logo-word {
+      font-family: var(--font-serif);
+      font-size: clamp(4.8rem, 9.2vw, 8.2rem);
+      font-weight: 400;
+      letter-spacing: 3px;
+      color: var(--burgundy);
+      text-transform: uppercase;
+    }
+
+    .home-logo-script {
+      font-family: var(--font-script);
+      font-size: clamp(3.4rem, 6.2vw, 5.4rem);
+      color: var(--burgundy);
+      margin: -18px 0 -14px;
+      z-index: 2;
+      font-weight: 400;
+      text-shadow:
+        -2px -2px 0 var(--cream),
+         2px -2px 0 var(--cream),
+        -2px  2px 0 var(--cream),
+         2px  2px 0 var(--cream);
+    }
+
+    .home-tagline {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: 3.5px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .home-event-meta {
+      font-size: 0.98rem;
+      font-weight: 500;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: rgba(236, 42, 116, 0.8);
+    }
+
+    .home-right {
+      flex: 0.95;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      max-width: 540px;
+      width: 100%;
+      padding-right: 12px;
+    }
+
+    /* Carte Mode Caméra (Bordeaux plein) */
+    .home-card-camera {
+      position: relative;
+      background: var(--burgundy);
+      color: var(--cream);
+      border-radius: 26px;
+      padding: 34px 36px 34px 96px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 12px 28px rgba(236, 42, 116, 0.2);
+      text-align: left;
+    }
+
+    .home-card-camera:hover,
+    .home-card-camera:active {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 34px rgba(236, 42, 116, 0.3);
+    }
+
+    .home-card-camera .chip-overlap {
+      position: absolute;
+      left: -54px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 128px;
+      height: 128px;
+      pointer-events: none;
+    }
+
+    .home-card-title {
+      font-family: var(--font-serif);
+      font-size: 2.45rem;
+      font-weight: 400;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .home-card-desc {
+      font-size: 0.98rem;
+      letter-spacing: 1.6px;
+      line-height: 1.45;
+      text-transform: uppercase;
+      opacity: 0.92;
+      margin-bottom: 20px;
+      max-width: 360px;
+    }
+
+    .home-card-pill-light {
+      display: inline-block;
+      background: var(--cream);
+      color: var(--burgundy);
+      padding: 10px 34px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+    }
+
+    /* Carte Mode Import (Crème avec contour bordeaux) */
+    .home-card-import {
+      position: relative;
+      background: var(--cream-card);
+      color: var(--burgundy);
+      border: 2px solid var(--burgundy);
+      border-radius: 26px;
+      padding: 34px 42px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      text-align: left;
+    }
+
+    .home-card-import:hover,
+    .home-card-import:active {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(236, 42, 116, 0.12);
+    }
+
+    .home-card-import .dice-overlap {
+      position: absolute;
+      right: -26px;
+      top: -42px;
+      width: 118px;
+      height: 118px;
+      pointer-events: none;
+    }
+
+    .home-card-pill-outline {
+      display: inline-block;
+      background: transparent;
+      color: var(--burgundy);
+      border: 1.5px solid var(--burgundy);
+      padding: 10px 36px;
+      border-radius: 999px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+    }
+
+    /* =========================================================================
+       ÉCRAN 2 : STUDIO CAMÉRA & COMPTE À REBOURS
+    ========================================================================= */
+    #screen-camera {
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .top-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding-left: 42px;
+      margin-top: 2px;
+      min-height: 54px;
+    }
+
+    .nav-left-group {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .btn-back-pill {
+      background: var(--cream-card);
+      border: 1.5px solid var(--burgundy);
+      color: var(--burgundy);
+      padding: 8px 28px;
+      border-radius: 999px;
+      font-family: var(--font-condensed);
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-back-pill:hover,
+    .btn-back-pill:active {
+      background: var(--burgundy);
+      color: var(--cream);
+    }
+
+    .page-serif-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.1rem, 3.8vw, 3.1rem);
+      font-weight: 400;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--burgundy);
+    }
+
+    .camera-main-grid {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 24px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      max-height: calc(100vh - 235px);
+      max-height: calc(100dvh - 235px);
+      margin: 8px 0;
+      align-items: stretch;
+    }
+
+    .camera-stage-box {
+      position: relative;
+      background: var(--burgundy);
+      border-radius: 26px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      min-height: 0;
+      height: 100%;
+      container-type: size;
+    }
+
+    /* Cadre de prise de vue aux proportions exactes (533:660) d'une case du collage final */
+    .camera-crop-frame {
+      position: relative;
+      height: min(100%, calc(100cqw * 660 / 533));
+      width: min(100%, calc(100cqh * 533 / 660));
+      aspect-ratio: 533 / 660;
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 20px;
+      border: 2.5px solid var(--cream);
+      overflow: hidden;
+      background: var(--burgundy-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    #camera-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      position: relative;
+      z-index: 2;
+    }
+
+    #camera-video.unmirrored {
+      transform: scaleX(1);
+    }
+
+    /* Placeholder si caméra en cours d'ouverture */
+    .camera-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--cream);
+      gap: 14px;
+      z-index: 1;
+      letter-spacing: 3.5px;
+      font-size: 1.2rem;
+      text-transform: uppercase;
+    }
+
+    /* Équerres de visée aux 4 coins (┌ ┐ └ ┘) */
+    .viewfinder-corner {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-color: var(--cream);
+      border-style: solid;
+      border-width: 0;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0.9;
+    }
+    .viewfinder-corner.tl { top: 24px; left: 26px; border-top-width: 2.5px; border-left-width: 2.5px; }
+    .viewfinder-corner.tr { top: 24px; right: 26px; border-top-width: 2.5px; border-right-width: 2.5px; }
+    .viewfinder-corner.bl { bottom: 24px; left: 26px; border-bottom-width: 2.5px; border-left-width: 2.5px; }
+    .viewfinder-corner.br { bottom: 24px; right: 26px; border-bottom-width: 2.5px; border-right-width: 2.5px; }
+
+    /* Overlay Compte à rebours avec Jeton de Casino Géant */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(236, 42, 116, 0.72);
+      backdrop-filter: blur(2px);
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .countdown-overlay.visible {
+      display: flex;
+    }
+
+    .countdown-chip-wrap {
+      position: relative;
+      width: min(64%, 260px);
+      aspect-ratio: 1 / 1;
+      height: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .countdown-chip-wrap svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .countdown-digit {
+      position: relative;
+      z-index: 2;
+      font-family: var(--font-serif);
+      font-size: clamp(3rem, 7vw, 6.4rem);
+      font-weight: 600;
+      color: var(--burgundy);
+      line-height: 1;
+      margin-top: -6px;
+    }
+
+    .countdown-smile {
+      font-family: var(--font-script);
+      font-size: clamp(2rem, 4.5vw, 3.8rem);
+      color: var(--cream);
+      margin-top: 10px;
+    }
+
+    /* Colonne de droite : 4 cartes de poses */
+    .poses-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      justify-content: space-between;
+    }
+
+    .pose-card {
+      flex: 1;
+      border-radius: 20px;
+      border: 1.5px solid var(--burgundy);
+      background: var(--cream-card);
+      display: flex;
+      align-items: center;
+      padding: 0 22px;
+      gap: 18px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .pose-suit {
+      font-size: 2.3rem;
+      color: var(--burgundy);
+      width: 36px;
+      text-align: center;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .pose-info {
+      display: flex;
+      flex-direction: column;
+      z-index: 2;
+    }
+
+    .pose-title {
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--burgundy);
+    }
+
+    .pose-status {
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(236, 42, 116, 0.65);
+      margin-top: 2px;
+    }
+
+    .pose-thumb {
+      position: absolute;
+      right: 12px;
+      width: 58px;
+      height: 58px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1.5px solid var(--cream);
+      display: none;
+    }
+
+    /* États des cartes de pose pendant la prise */
+    .pose-card.state-done {
+      background: var(--burgundy);
+      border-color: var(--burgundy);
+    }
+    .pose-card.state-done .pose-suit,
+    .pose-card.state-done .pose-title {
+      color: var(--cream);
+    }
+    .pose-card.state-done .pose-status {
+      color: rgba(251, 245, 236, 0.8);
+    }
+    .pose-card.state-done .pose-thumb {
+      display: block;
+    }
+
+    .pose-card.state-active {
+      background: var(--cream-card);
+      border: 3px solid var(--burgundy);
+    }
+
+    .pose-card.state-waiting {
+      border: 1.5px dashed rgba(236, 42, 116, 0.45);
+      opacity: 0.72;
+    }
+
+    /* Barre du bas Caméra */
+    .camera-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 62px;
+    }
+
+    .btn-burgundy-pill {
+      background: var(--burgundy);
+      color: var(--cream);
+      border: 2px solid var(--burgundy);
+      padding: 15px 54px;
+      border-radius: 999px;
+      font-family: var(--font-condensed);
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-burgundy-pill:hover,
+    .btn-burgundy-pill:active {
+      background: var(--burgundy-dark);
+    }
+
+    .btn-burgundy-pill.outline-mode {
+      background: var(--cream-card);
+      color: var(--burgundy);
+    }
+
+    /* =========================================================================
+       ÉCRAN 3 : MODE IMPORT
+    ========================================================================= */
+    #screen-import {
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .import-main-layout {
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 32px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      max-height: calc(100vh - 210px);
+      max-height: calc(100dvh - 210px);
+      margin: 10px 0;
+      align-items: stretch;
+    }
+
+    .import-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 22px;
+      min-height: 0;
+    }
+
+    .import-slot-card {
+      background: var(--cream-card);
+      border: 2px dashed var(--burgundy);
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+
+    .import-slot-card:hover {
+      background: rgba(236, 42, 116, 0.04);
+    }
+
+    .import-plus-circle {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--burgundy);
+      color: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 300;
+      margin-bottom: 12px;
+    }
+
+    .import-slot-title {
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--burgundy);
+    }
+
+    .import-slot-sub {
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(236, 42, 116, 0.65);
+      margin-top: 4px;
+    }
+
+    .import-slot-card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 2;
+    }
+
+    .import-slot-card .slot-replace-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 3;
+      background: rgba(236, 42, 116, 0.88);
+      color: var(--cream);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    /* Carte d'instructions à droite */
+    .import-howto-card {
+      background: var(--burgundy);
+      color: var(--cream);
+      border-radius: 26px;
+      padding: 30px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .howto-title {
+      font-family: var(--font-serif);
+      font-size: 1.7rem;
+      font-weight: 400;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-bottom: 18px;
+    }
+
+    .howto-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .howto-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .howto-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--cream);
+      color: var(--burgundy);
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .howto-text {
+      font-size: 0.92rem;
+      letter-spacing: 1.6px;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+
+    .howto-counter-box {
+      text-align: center;
+      margin-top: 16px;
+      padding-top: 12px;
+    }
+
+    .howto-counter-big {
+      font-family: var(--font-serif);
+      font-size: 3.8rem;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .howto-counter-label {
+      font-size: 0.88rem;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .btn-create-strip {
+      background: var(--burgundy-muted);
+      color: var(--cream);
+      border: none;
+      padding: 15px 64px;
+      border-radius: 999px;
+      font-family: var(--font-condensed);
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      cursor: not-allowed;
+      transition: all 0.25s ease;
+    }
+
+    .btn-create-strip.ready {
+      background: var(--burgundy);
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(236, 42, 116, 0.28);
+    }
+
+    /* =========================================================================
+       ÉCRAN DE PRÉPARATION : VOS PHOTOS SONT EN PRÉPARATION
+    ========================================================================= */
+    #screen-preparing {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 20px;
+    }
+
+    .preparing-chip-spinner {
+      width: 145px;
+      height: 145px;
+      animation: spinVegasChip 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+      filter: drop-shadow(0 12px 26px rgba(236, 42, 116, 0.22));
+    }
+
+    @keyframes spinVegasChip {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(180deg) scale(1.06); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .preparing-script-sub {
+      font-family: var(--font-script);
+      font-size: clamp(2.8rem, 4.8vw, 4.2rem);
+      color: var(--burgundy);
+      line-height: 1;
+      margin-top: 6px;
+    }
+
+    .preparing-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 3.6vw, 3rem);
+      font-weight: 400;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--burgundy);
+    }
+
+    .preparing-dots-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      font-size: 1.8rem;
+      color: var(--burgundy);
+      margin-top: 4px;
+    }
+
+    .preparing-dots-bar span {
+      display: inline-block;
+      animation: pulseSuit 1.2s ease-in-out infinite;
+    }
+    .preparing-dots-bar span:nth-child(2) { animation-delay: 0.2s; }
+    .preparing-dots-bar span:nth-child(3) { animation-delay: 0.4s; }
+    .preparing-dots-bar span:nth-child(4) { animation-delay: 0.6s; }
+
+    @keyframes pulseSuit {
+      0%, 100% { opacity: 0.3; transform: translateY(0) scale(0.92); }
+      50% { opacity: 1; transform: translateY(-6px) scale(1.15); }
+    }
+
+    .preparing-caption {
+      font-size: 1rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      opacity: 0.8;
+      margin-top: 4px;
+    }
+
+    /* =========================================================================
+       ÉCRAN 4 : PRÉVISUALISATION, E-MAIL & IMPRESSION
+    ========================================================================= */
+    #screen-preview {
+      align-items: center;
+      justify-content: center;
+      gap: 54px;
+    }
+
+    .preview-strip-col {
+      flex: 0.95;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+
+    .strip-card-wrapper {
+      transform: rotate(-2.2deg);
+      transition: transform 0.3s ease;
+      filter: drop-shadow(10px 12px 0px var(--burgundy));
+      max-height: 82vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .strip-card-wrapper:hover {
+      transform: rotate(0deg) scale(1.01);
+    }
+
+    #collage-canvas {
+      max-height: 80vh;
+      max-width: 42vw;
+      width: auto;
+      height: auto;
+      border-radius: 16px;
+      background: var(--cream-card);
+    }
+
+    .preview-controls-col {
+      flex: 1.05;
+      max-width: 540px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      position: relative;
+    }
+
+    .preview-script-heading {
+      font-family: var(--font-script);
+      font-size: clamp(3.6rem, 6.2vw, 5.4rem);
+      color: var(--burgundy);
+      line-height: 0.92;
+      font-weight: 400;
+      margin-bottom: 18px;
+    }
+
+    .preview-sub-instruction {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    /* Sélecteur de filtre photo (Classique / Noir & Blanc / Vintage) */
+    .filter-selector-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+
+    .filter-pill-btn {
+      flex: 1;
+      background: var(--cream-card);
+      color: var(--burgundy);
+      border: 1.5px solid var(--burgundy);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-family: var(--font-condensed);
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-pill-btn.active {
+      background: var(--burgundy);
+      color: var(--cream);
+    }
+
+    .btn-download-strip {
+      width: 100%;
+      background: var(--burgundy);
+      color: var(--cream);
+      border: 2px solid var(--burgundy);
+      padding: 16px 28px;
+      border-radius: 999px;
+      font-family: var(--font-condensed);
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-bottom: 22px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-download-strip:hover,
+    .btn-download-strip:active {
+      background: var(--burgundy-dark);
+    }
+
+    .inline-email-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .inline-email-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .inline-email-input {
+      flex: 1;
+      background: var(--cream-card);
+      border: 1.5px solid var(--burgundy);
+      border-radius: 16px;
+      padding: 14px 20px;
+      font-family: var(--font-condensed);
+      font-size: 1.05rem;
+      letter-spacing: 2px;
+      color: var(--burgundy);
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .inline-email-input::placeholder {
+      color: rgba(236, 42, 116, 0.42);
+      text-transform: uppercase;
+    }
+
+    .btn-inline-send {
+      background: var(--burgundy);
+      color: var(--cream);
+      border: 1.5px solid var(--burgundy);
+      border-radius: 999px;
+      padding: 0 32px;
+      font-family: var(--font-condensed);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-inline-send:hover,
+    .btn-inline-send:active {
+      background: var(--burgundy-dark);
+    }
+
+    /* Petits raccourcis @gmail.com discrets sous le champ mail */
+    .quick-domains-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .quick-domain-btn {
+      background: transparent;
+      border: 1px solid rgba(236, 42, 116, 0.35);
+      color: var(--burgundy);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-condensed);
+      font-size: 0.78rem;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+
+    .quick-domain-btn:active {
+      background: var(--burgundy);
+      color: var(--cream);
+    }
+
+    .preview-bottom-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .btn-outline-action {
+      background: var(--cream-card);
+      color: var(--burgundy);
+      border: 1.5px solid var(--burgundy);
+      padding: 14px 20px;
+      border-radius: 999px;
+      font-family: var(--font-condensed);
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-outline-action:hover,
+    .btn-outline-action:active {
+      background: var(--burgundy);
+      color: var(--cream);
+    }
+
+    /* =========================================================================
+       MODALE CARNET D'ENVOIS E-MAILS & CONFIGURATION GOOGLE SCRIPT
+    ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 4, 7, 0.55);
+      backdrop-filter: blur(5px);
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 600px;
+      background: var(--cream);
+      border: 2px solid var(--burgundy);
+      border-radius: 26px;
+      padding: 30px;
+      color: var(--burgundy);
+      box-shadow: 10px 12px 0px var(--burgundy);
+      position: relative;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--burgundy);
+      background: var(--cream-card);
+      color: var(--burgundy);
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 16px 0;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--cream-card);
+      border: 1.5px solid var(--burgundy);
+      padding: 10px 14px;
+      border-radius: 16px;
+    }
+
+    .queue-item img {
+      width: 44px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--burgundy);
+    }
+
+    .queue-info {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .queue-email {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 1px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .queue-meta {
+      font-size: 0.82rem;
+      opacity: 0.75;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    /* Éléments extraits d'anciens styles inline pour le responsive */
+    .home-dice-deco {
+      width: 115px;
+      height: 98px;
+      margin-top: 28px;
+      align-self: flex-start;
+      margin-left: 12%;
+      flex-shrink: 0;
+    }
+
+    .camera-mirror-wrap {
+      margin-top: 44px;
+      flex-shrink: 0;
+    }
+
+    .camera-bottom-dice {
+      width: 78px;
+      height: 68px;
+      position: absolute;
+      left: 8%;
+      bottom: 0px;
+      pointer-events: none;
+    }
+
+    .camera-bottom-chip {
+      width: 72px;
+      height: 72px;
+      position: absolute;
+      right: 34%;
+      bottom: -2px;
+      pointer-events: none;
+    }
+
+    .import-howto-chip {
+      width: 86px;
+      height: 86px;
+      position: absolute;
+      left: -36px;
+      bottom: -22px;
+      pointer-events: none;
+    }
+
+    .import-bottom-bar {
+      justify-content: flex-start;
+      padding-left: 20%;
+    }
+
+    .import-bottom-dice {
+      width: 94px;
+      height: 80px;
+      position: absolute;
+      left: 9%;
+      bottom: -6px;
+      pointer-events: none;
+    }
+
+    .preview-download-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      margin-bottom: 18px;
+    }
+
+    .preview-download-row .btn-download-strip {
+      margin-bottom: 0;
+      padding: 14px 16px;
+      font-size: 0.98rem;
+    }
+
+    .preview-download-row .btn-outline-action {
+      padding: 14px 16px;
+      font-size: 0.98rem;
+    }
+
+    .preview-deco-row {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-top: 22px;
+      padding-left: 16px;
+    }
+
+    .preview-deco-dice {
+      width: 96px;
+      height: 82px;
+    }
+
+    .preview-deco-chip {
+      width: 82px;
+      height: 82px;
+    }
+
+    .modal-title {
+      font-size: 1.8rem;
+      margin-bottom: 6px;
+      padding-right: 40px;
+    }
+
+    .modal-actions-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .modal-action-btn {
+      flex: 1 1 150px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      letter-spacing: 2px;
+    }
+
+    .modal-action-btn-sm {
+      flex: 0.9 1 150px;
+    }
+
+    /* Flash & Toast */
+    #flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 999;
+      transition: opacity 0.08s ease-out;
+    }
+    #flash-overlay.flash-active {
+      opacity: 1;
+      transition: none;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--burgundy);
+      color: var(--cream);
+      border: 1.5px solid var(--cream);
+      padding: 12px 28px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s ease;
+      max-width: calc(100vw - 32px);
+      width: max-content;
+      text-align: center;
+      line-height: 1.35;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #print-area {
+      display: none;
+    }
+
+    /* =========================================================================
+       RESPONSIVE DESIGN (DESKTOP LARGE, LAPTOP, TABLETTE, MOBILE PORTRAIT & PAYSAGE)
+    ========================================================================= */
+
+    /* Très grands écrans : recentre confortablement sans étirer excessivement */
+    @media (min-width: 1600px) {
+      #screen-home,
+      #screen-preview {
+        justify-content: center;
+        gap: 72px;
+      }
+
+      #screen-home .home-left {
+        flex: 0 1 600px;
+      }
+
+      #screen-camera .top-nav-row,
+      #screen-camera .camera-main-grid,
+      #screen-camera .camera-bottom-bar,
+      #screen-import .top-nav-row,
+      #screen-import .import-main-layout,
+      #screen-import .camera-bottom-bar {
+        max-width: 1440px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
+
+    /* Écrans moyens / Laptops / iPad Paysage (<= 1200px) */
+    @media (max-width: 1200px) {
+      .screen {
+        padding: 24px 36px;
+      }
+
+      .top-bar-right {
+        top: 38px;
+        right: 40px;
+        gap: 10px;
+      }
+
+      .queen-corner.top-left {
+        top: 36px;
+        left: 38px;
+      }
+
+      .queen-corner.bottom-right {
+        bottom: 36px;
+        right: 38px;
+      }
+
+      #screen-home {
+        gap: 28px;
+      }
+
+      .home-right {
+        max-width: 455px;
+        gap: 22px;
+        margin-left: 16px;
+      }
+
+      .home-card-camera {
+        padding: 28px 28px 28px 80px;
+      }
+
+      .home-card-camera .chip-overlap {
+        left: -42px;
+        width: 106px;
+        height: 106px;
+      }
+
+      .home-card-import {
+        padding: 28px 32px;
+      }
+
+      .home-card-import .dice-overlap {
+        width: 96px;
+        height: 96px;
+        right: -18px;
+        top: -32px;
+      }
+
+      .home-card-title {
+        font-size: 2.05rem;
+      }
+
+      .camera-main-grid {
+        grid-template-columns: 1fr 235px;
+        gap: 18px;
+      }
+
+      .camera-bottom-chip {
+        right: 8%;
+      }
+
+      .import-main-layout {
+        grid-template-columns: 1fr 260px;
+        gap: 22px;
+      }
+
+      .import-bottom-bar {
+        justify-content: center;
+        padding-left: 0;
+      }
+
+      .import-bottom-dice {
+        left: 4%;
+      }
+
+      #screen-preview {
+        gap: 32px;
+      }
+
+      .preview-controls-col {
+        max-width: 480px;
+      }
+    }
+
+    /* Hauteurs réduites sur Desktop / Laptop / Tablette Paysage (ex: 1280x720, 1024x680) */
+    @media (max-height: 760px) and (min-width: 769px) {
+      .screen {
+        padding: 18px 40px;
+      }
+
+      .home-logo-word {
+        font-size: clamp(3.6rem, 7.5vw, 6.2rem);
+      }
+
+      .home-logo-script {
+        font-size: clamp(2.6rem, 5vw, 4.2rem);
+        margin: -14px 0 -10px;
+      }
+
+      .home-logo-stack {
+        margin: 2px 0 12px;
+      }
+
+      .home-dice-deco {
+        width: 84px;
+        height: 72px;
+        margin-top: 14px;
+      }
+
+      .home-right {
+        gap: 18px;
+      }
+
+      .home-card-camera {
+        padding: 22px 26px 22px 76px;
+      }
+
+      .home-card-import {
+        padding: 22px 28px;
+      }
+
+      .home-card-title {
+        font-size: 1.85rem;
+        margin-bottom: 4px;
+      }
+
+      .home-card-desc {
+        font-size: 0.9rem;
+        margin-bottom: 14px;
+      }
+
+      .home-card-pill-light,
+      .home-card-pill-outline {
+        padding: 8px 26px;
+        font-size: 0.9rem;
+      }
+
+      .camera-main-grid {
+        max-height: calc(100dvh - 195px);
+      }
+
+      .pose-card {
+        padding: 0 14px;
+        gap: 12px;
+      }
+
+      .pose-suit {
+        font-size: 1.8rem;
+      }
+
+      .pose-title {
+        font-size: 1.15rem;
+      }
+
+      .pose-thumb {
+        width: 48px;
+        height: 48px;
+      }
+
+      .import-main-layout {
+        max-height: calc(100dvh - 185px);
+      }
+
+      .import-howto-card {
+        padding: 20px 18px;
+      }
+
+      .howto-title {
+        font-size: 1.35rem;
+        margin-bottom: 10px;
+      }
+
+      .howto-steps {
+        gap: 10px;
+      }
+
+      .howto-counter-big {
+        font-size: 2.8rem;
+      }
+
+      .preview-script-heading {
+        font-size: clamp(2.8rem, 4.8vw, 4rem);
+        margin-bottom: 10px;
+      }
+
+      .preview-sub-instruction {
+        font-size: 0.98rem;
+        margin-bottom: 10px;
+      }
+
+      .filter-selector-row {
+        margin-bottom: 12px;
+      }
+
+      .preview-download-row {
+        margin-bottom: 12px;
+      }
+
+      .preview-deco-row {
+        margin-top: 12px;
+        gap: 18px;
+      }
+
+      .preview-deco-dice {
+        width: 68px;
+        height: 58px;
+      }
+
+      .preview-deco-chip {
+        width: 60px;
+        height: 60px;
+      }
+    }
+
+    /* Tablette Portrait & Petits Écrans (<= 960px ou Tablette Portrait <= 1024px) */
+    @media (max-width: 960px), (max-width: 1024px) and (orientation: portrait) {
+      :root {
+        --stripe-size: 14px;
+        --frame-inset: 18px;
+      }
+
+      .queen-corner.top-left {
+        top: 28px;
+        left: 30px;
+      }
+
+      .queen-corner.bottom-right {
+        bottom: 28px;
+        right: 30px;
+      }
+
+      .queen-corner .q-letter {
+        font-size: 1.8rem;
+      }
+
+      .queen-corner .q-heart {
+        font-size: 1.25rem;
+      }
+
+      .top-bar-right {
+        top: 28px;
+        right: 30px;
+        gap: 8px;
+      }
+
+      .pill-outline-sm {
+        padding: 6px 14px;
+        font-size: 0.84rem;
+        letter-spacing: 1.5px;
+      }
+
+      .screen {
+        padding: 68px 28px 28px;
+      }
+
+      /* Accueil empilé sur tablette portrait */
+      #screen-home {
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .home-left {
+        flex: none;
+        width: 100%;
+        padding-left: 0;
+      }
+
+      .home-dice-deco {
+        display: none;
+      }
+
+      .home-right {
+        flex: none;
+        width: 100%;
+        max-width: 560px;
+        margin-left: 0;
+        padding-right: 0;
+        padding-left: 28px;
+        gap: 22px;
+        padding-bottom: 18px;
+      }
+
+      /* Caméra : scène vidéo pleine largeur + 4 poses en bande horizontale dessous */
+      #screen-camera {
+        justify-content: flex-start;
+        gap: 12px;
+      }
+
+      .top-nav-row {
+        padding-left: 0;
+        min-height: auto;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .camera-mirror-wrap {
+        margin-top: 0;
+      }
+
+      .camera-main-grid {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(280px, 1fr) auto;
+        max-height: none;
+        flex: 1;
+        gap: 14px;
+        margin: 0;
+      }
+
+      .poses-column {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+
+      .pose-card {
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        padding: 12px 8px;
+        gap: 4px;
+        min-height: 76px;
+        border-radius: 16px;
+      }
+
+      .pose-suit {
+        font-size: 1.6rem;
+        width: auto;
+      }
+
+      .pose-title {
+        font-size: 1.05rem;
+        letter-spacing: 1.4px;
+      }
+
+      .pose-status {
+        font-size: 0.72rem;
+        letter-spacing: 1px;
+      }
+
+      .pose-thumb {
+        inset: 0;
+        right: auto;
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        border: none;
+        opacity: 0.34;
+        z-index: 1;
+      }
+
+      .camera-bottom-bar {
+        min-height: auto;
+        padding: 4px 0 6px;
+      }
+
+      .camera-bottom-dice {
+        left: 2%;
+        width: 60px;
+        height: 52px;
+      }
+
+      .camera-bottom-chip {
+        right: 4%;
+        width: 58px;
+        height: 58px;
+      }
+
+      /* Import empilé sur tablette portrait */
+      #screen-import {
+        justify-content: flex-start;
+        gap: 14px;
+      }
+
+      .import-main-layout {
+        grid-template-columns: 1fr;
+        max-height: none;
+        flex: none;
+        gap: 18px;
+        margin: 0;
+      }
+
+      .import-slots-grid {
+        grid-template-rows: auto;
+        gap: 16px;
+      }
+
+      .import-slot-card {
+        aspect-ratio: 533 / 660;
+        min-height: 170px;
+        padding: 14px;
+        text-align: center;
+      }
+
+      .import-howto-card {
+        padding: 22px 24px;
+        gap: 14px;
+      }
+
+      .howto-title {
+        font-size: 1.4rem;
+        margin-bottom: 12px;
+      }
+
+      .howto-title br {
+        display: none;
+      }
+
+      .howto-steps {
+        gap: 10px;
+      }
+
+      .howto-counter-box {
+        margin-top: 4px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(251, 245, 236, 0.25);
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 14px;
+      }
+
+      .howto-counter-big {
+        font-size: 2.4rem;
+        margin-bottom: 0;
+      }
+
+      .import-howto-chip {
+        display: none;
+      }
+
+      .import-bottom-bar {
+        justify-content: center;
+        padding-left: 0;
+        padding-bottom: 16px;
+      }
+
+      .import-bottom-dice {
+        display: none;
+      }
+
+      /* Prévisualisation empilée sur tablette portrait */
+      #screen-preview {
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .preview-strip-col {
+        flex: none;
+        height: auto;
+        width: 100%;
+        padding-top: 8px;
+      }
+
+      .strip-card-wrapper {
+        max-height: none;
+      }
+
+      #collage-canvas {
+        max-height: 54dvh;
+        max-width: 72vw;
+      }
+
+      .preview-controls-col {
+        flex: none;
+        max-width: 560px;
+        width: 100%;
+        padding-bottom: 24px;
+      }
+
+      .preview-script-heading {
+        text-align: center;
+      }
+
+      .preview-script-heading br {
+        display: none;
+      }
+
+      .preview-sub-instruction {
+        text-align: center;
+      }
+
+      .preview-deco-row {
+        justify-content: center;
+        padding-left: 0;
+      }
+    }
+
+    /* Mobile & Petites Tablettes (<= 768px) */
+    @media (max-width: 768px) {
+      :root {
+        --stripe-size: 10px;
+        --frame-inset: 12px;
+      }
+
+      .queen-corner.top-left {
+        top: 19px;
+        left: 20px;
+      }
+
+      .queen-corner.bottom-right {
+        bottom: 19px;
+        right: 20px;
+      }
+
+      .queen-corner .q-letter {
+        font-size: 1.45rem;
+      }
+
+      .queen-corner .q-heart {
+        font-size: 1rem;
+      }
+
+      .top-bar-right {
+        top: 19px;
+        right: 20px;
+        gap: 6px;
+      }
+
+      .pill-outline-sm {
+        padding: 5px 12px;
+        font-size: 0.76rem;
+        letter-spacing: 1.2px;
+      }
+
+      .screen {
+        padding: 60px 18px 24px;
+      }
+
+      .deco-star {
+        opacity: 0.4;
+      }
+
+      /* Accueil */
+      .home-theme-tag {
+        font-size: 0.98rem;
+        letter-spacing: 3px;
+      }
+
+      .home-logo-word {
+        font-size: clamp(3rem, 13vw, 4.8rem);
+      }
+
+      .home-logo-script {
+        font-size: clamp(2.1rem, 9vw, 3.4rem);
+        margin: -12px 0 -8px;
+      }
+
+      .home-logo-stack {
+        margin: 4px 0 14px;
+      }
+
+      .home-tagline {
+        font-size: 1.15rem;
+        letter-spacing: 2.2px;
+      }
+
+      .home-event-meta {
+        font-size: 0.84rem;
+        letter-spacing: 1.5px;
+        line-height: 1.4;
+      }
+
+      .home-right {
+        padding-left: 0;
+        gap: 16px;
+      }
+
+      .home-card-camera,
+      .home-card-import {
+        padding: 22px 20px;
+        border-radius: 20px;
+      }
+
+      .home-card-camera .chip-overlap {
+        left: auto;
+        right: 16px;
+        top: 16px;
+        transform: none;
+        width: 62px;
+        height: 62px;
+      }
+
+      .home-card-import .dice-overlap {
+        right: 14px;
+        top: 14px;
+        width: 62px;
+        height: 62px;
+      }
+
+      .home-card-title {
+        font-size: 1.6rem;
+        padding-right: 72px;
+      }
+
+      .home-card-desc {
+        font-size: 0.88rem;
+        letter-spacing: 1.2px;
+        margin-bottom: 14px;
+        max-width: 100%;
+      }
+
+      .home-card-pill-light,
+      .home-card-pill-outline {
+        padding: 9px 24px;
+        font-size: 0.88rem;
+        letter-spacing: 2px;
+      }
+
+      /* Caméra */
+      .nav-left-group {
+        gap: 12px;
+      }
+
+      .btn-back-pill {
+        padding: 6px 16px;
+        font-size: 0.84rem;
+        letter-spacing: 1.5px;
+      }
+
+      .page-serif-title {
+        font-size: clamp(1.4rem, 5.2vw, 2rem);
+        letter-spacing: 1.5px;
+      }
+
+      .camera-stage-box {
+        padding: 8px;
+        border-radius: 18px;
+      }
+
+      .camera-crop-frame {
+        border-radius: 14px;
+      }
+
+      .viewfinder-corner {
+        width: 22px;
+        height: 22px;
+      }
+      .viewfinder-corner.tl { top: 14px; left: 14px; }
+      .viewfinder-corner.tr { top: 14px; right: 14px; }
+      .viewfinder-corner.bl { bottom: 14px; left: 14px; }
+      .viewfinder-corner.br { bottom: 14px; right: 14px; }
+
+      .camera-placeholder {
+        font-size: 0.95rem;
+        letter-spacing: 2px;
+      }
+
+      .camera-bottom-dice,
+      .camera-bottom-chip {
+        display: none !important;
+      }
+
+      .btn-burgundy-pill {
+        width: 100%;
+        max-width: 400px;
+        padding: 13px 22px;
+        font-size: 1rem;
+        letter-spacing: 2px;
+      }
+
+      /* Import */
+      .import-slots-grid {
+        gap: 12px;
+      }
+
+      .import-slot-card {
+        min-height: 140px;
+        border-radius: 16px;
+      }
+
+      .import-plus-circle {
+        width: 42px;
+        height: 42px;
+        font-size: 1.6rem;
+        margin-bottom: 8px;
+      }
+
+      .import-slot-title {
+        font-size: 1.05rem;
+        letter-spacing: 1.5px;
+      }
+
+      .import-slot-sub {
+        font-size: 0.72rem;
+        letter-spacing: 1px;
+      }
+
+      .btn-create-strip {
+        width: 100%;
+        max-width: 400px;
+        padding: 14px 28px;
+        font-size: 1rem;
+        letter-spacing: 2.2px;
+      }
+
+      /* Préparation */
+      .preparing-chip-spinner {
+        width: 108px;
+        height: 108px;
+      }
+
+      .preparing-script-sub {
+        font-size: clamp(2.1rem, 8vw, 3.2rem);
+      }
+
+      .preparing-title {
+        font-size: clamp(1.45rem, 5.5vw, 2.2rem);
+        letter-spacing: 2px;
+      }
+
+      .preparing-caption {
+        font-size: 0.88rem;
+        letter-spacing: 2px;
+      }
+
+      /* Prévisualisation */
+      .strip-card-wrapper {
+        filter: drop-shadow(6px 8px 0px var(--burgundy));
+      }
+
+      #collage-canvas {
+        max-height: 50dvh;
+        max-width: 80vw;
+        border-radius: 12px;
+      }
+
+      .preview-script-heading {
+        font-size: clamp(2.4rem, 9.5vw, 3.6rem);
+        margin-bottom: 10px;
+      }
+
+      .preview-sub-instruction {
+        font-size: 0.94rem;
+        letter-spacing: 1.8px;
+      }
+
+      .filter-selector-row {
+        gap: 8px;
+      }
+
+      .filter-pill-btn {
+        padding: 9px 8px;
+        font-size: 0.82rem;
+        letter-spacing: 1.2px;
+      }
+
+      .preview-deco-dice {
+        width: 68px;
+        height: 58px;
+      }
+
+      .preview-deco-chip {
+        width: 58px;
+        height: 58px;
+      }
+
+      /* Modale */
+      .modal-backdrop {
+        padding: 14px;
+      }
+
+      .modal-card {
+        padding: 22px 18px;
+        border-radius: 20px;
+        box-shadow: 6px 8px 0px var(--burgundy);
+        max-height: 90dvh;
+      }
+
+      .modal-title {
+        font-size: 1.45rem;
+      }
+
+      #toast {
+        bottom: 22px;
+        padding: 10px 18px;
+        font-size: 0.85rem;
+        letter-spacing: 1.4px;
+      }
+    }
+
+    /* Petits Mobiles (<= 520px) */
+    @media (max-width: 520px) {
+      :root {
+        --stripe-size: 8px;
+        --frame-inset: 10px;
+      }
+
+      .board-frame::before {
+        inset: 3px;
+      }
+
+      .queen-corner.top-left {
+        top: 15px;
+        left: 16px;
+      }
+
+      .queen-corner.bottom-right {
+        bottom: 15px;
+        right: 16px;
+      }
+
+      .queen-corner .q-letter {
+        font-size: 1.2rem;
+      }
+
+      .queen-corner .q-heart {
+        font-size: 0.85rem;
+        margin-top: 1px;
+      }
+
+      .top-bar-right {
+        top: 15px;
+        right: 16px;
+        gap: 5px;
+      }
+
+      .pill-outline-sm {
+        padding: 4px 10px;
+        font-size: 0.72rem;
+        letter-spacing: 1px;
+      }
+
+      .screen {
+        padding: 52px 14px 20px;
+      }
+
+      .deco-star {
+        display: none;
+      }
+
+      .home-card-camera,
+      .home-card-import {
+        padding: 18px 16px;
+      }
+
+      .home-card-camera .chip-overlap,
+      .home-card-import .dice-overlap {
+        width: 50px;
+        height: 50px;
+        top: 14px;
+        right: 14px;
+      }
+
+      .home-card-title {
+        font-size: 1.42rem;
+        padding-right: 58px;
+      }
+
+      .home-card-desc {
+        font-size: 0.82rem;
+        line-height: 1.38;
+      }
+
+      /* Caméra mobile */
+      .camera-main-grid {
+        grid-template-rows: minmax(220px, 1fr) auto;
+        gap: 10px;
+      }
+
+      .poses-column {
+        gap: 6px;
+      }
+
+      .pose-card {
+        padding: 8px 4px;
+        min-height: 62px;
+        border-radius: 12px;
+        gap: 2px;
+      }
+
+      .pose-suit {
+        font-size: 1.25rem;
+      }
+
+      .pose-title {
+        font-size: 0.82rem;
+        letter-spacing: 0.6px;
+      }
+
+      .pose-status {
+        font-size: 0.62rem;
+        letter-spacing: 0.4px;
+      }
+
+      .btn-burgundy-pill {
+        padding: 12px 16px;
+        font-size: 0.92rem;
+        letter-spacing: 1.5px;
+      }
+
+      /* Prévisualisation mobile */
+      .filter-selector-row {
+        gap: 6px;
+      }
+
+      .filter-pill-btn {
+        padding: 8px 4px;
+        font-size: 0.74rem;
+        letter-spacing: 0.8px;
+      }
+
+      .preview-download-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .preview-download-row .btn-download-strip,
+      .preview-download-row .btn-outline-action {
+        padding: 13px 16px;
+        font-size: 0.92rem;
+      }
+
+      .inline-email-row {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .inline-email-input {
+        width: 100%;
+        padding: 12px 14px;
+        font-size: 0.98rem;
+        letter-spacing: 1.2px;
+      }
+
+      .btn-inline-send {
+        width: 100%;
+        padding: 12px 20px;
+      }
+
+      .preview-bottom-actions {
+        gap: 10px;
+      }
+
+      .btn-outline-action {
+        padding: 12px 10px;
+        font-size: 0.88rem;
+        letter-spacing: 1.5px;
+      }
+
+      /* Modale mobile */
+      .modal-actions-row {
+        flex-direction: column;
+      }
+
+      .modal-action-btn,
+      .modal-action-btn-sm {
+        flex: none;
+        width: 100%;
+      }
+
+      .queue-item {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .queue-item .btn-row-send {
+        margin-left: auto;
+      }
+    }
+
+    /* Très petits téléphones (<= 380px) */
+    @media (max-width: 380px) {
+      .home-logo-word {
+        font-size: 2.55rem;
+      }
+
+      .home-logo-script {
+        font-size: 1.85rem;
+      }
+
+      .pill-outline-sm {
+        padding: 4px 8px;
+        font-size: 0.68rem;
+        letter-spacing: 0.7px;
+      }
+
+      .page-serif-title {
+        font-size: 1.22rem;
+      }
+
+      .btn-back-pill {
+        padding: 5px 12px;
+        font-size: 0.78rem;
+      }
+
+      .import-slot-card {
+        min-height: 120px;
+        padding: 10px;
+      }
+
+      .import-plus-circle {
+        width: 34px;
+        height: 34px;
+        font-size: 1.35rem;
+      }
+
+      .import-slot-title {
+        font-size: 0.92rem;
+      }
+    }
+
+    /* Mobile en mode Paysage (faible hauteur <= 540px) */
+    @media (max-height: 540px) and (orientation: landscape) {
+      :root {
+        --stripe-size: 8px;
+        --frame-inset: 10px;
+      }
+
+      .queen-corner.top-left {
+        top: 15px;
+        left: 16px;
+      }
+
+      .queen-corner.bottom-right {
+        bottom: 15px;
+        right: 16px;
+      }
+
+      .queen-corner .q-letter {
+        font-size: 1.2rem;
+      }
+
+      .queen-corner .q-heart {
+        font-size: 0.85rem;
+      }
+
+      .top-bar-right {
+        top: 14px;
+        right: 16px;
+        gap: 6px;
+      }
+
+      .pill-outline-sm {
+        padding: 4px 10px;
+        font-size: 0.74rem;
+        letter-spacing: 1px;
+      }
+
+      .screen {
+        padding: 46px 20px 14px;
+      }
+
+      .deco-star {
+        display: none;
+      }
+
+      /* Accueil côte à côte compact en paysage */
+      #screen-home {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .home-left {
+        flex: 0.95;
+      }
+
+      .home-theme-tag {
+        font-size: 0.82rem;
+        letter-spacing: 2.5px;
+      }
+
+      .home-logo-word {
+        font-size: clamp(2.4rem, 6vw, 3.6rem);
+      }
+
+      .home-logo-script {
+        font-size: clamp(1.7rem, 4.2vw, 2.5rem);
+        margin: -10px 0 -8px;
+      }
+
+      .home-logo-stack {
+        margin: 2px 0 8px;
+      }
+
+      .home-tagline {
+        font-size: 0.95rem;
+        letter-spacing: 1.8px;
+        margin-bottom: 4px;
+      }
+
+      .home-event-meta {
+        font-size: 0.74rem;
+        letter-spacing: 1.2px;
+      }
+
+      .home-right {
+        flex: 1.05;
+        gap: 10px;
+        margin-left: 0;
+        padding: 0;
+        max-width: 440px;
+      }
+
+      .home-card-camera,
+      .home-card-import {
+        padding: 14px 16px;
+        border-radius: 16px;
+      }
+
+      .home-card-camera .chip-overlap,
+      .home-card-import .dice-overlap {
+        width: 44px;
+        height: 44px;
+        top: 10px;
+        right: 10px;
+        left: auto;
+        transform: none;
+      }
+
+      .home-card-title {
+        font-size: 1.25rem;
+        margin-bottom: 2px;
+        padding-right: 50px;
+      }
+
+      .home-card-desc {
+        font-size: 0.76rem;
+        line-height: 1.3;
+        margin-bottom: 8px;
+      }
+
+      .home-card-pill-light,
+      .home-card-pill-outline {
+        padding: 6px 18px;
+        font-size: 0.78rem;
+      }
+
+      /* Caméra en 2 colonnes compactes en paysage mobile */
+      #screen-camera {
+        gap: 6px;
+      }
+
+      .top-nav-row {
+        min-height: auto;
+        padding-left: 24px;
+      }
+
+      .camera-mirror-wrap {
+        margin-top: 0;
+      }
+
+      .page-serif-title {
+        font-size: 1.35rem;
+      }
+
+      .camera-main-grid {
+        grid-template-columns: 1fr 180px;
+        grid-template-rows: 1fr;
+        max-height: none;
+        flex: 1;
+        gap: 10px;
+      }
+
+      .poses-column {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .pose-card {
+        flex-direction: row;
+        justify-content: flex-start;
+        text-align: left;
+        min-height: 0;
+        padding: 0 10px;
+        gap: 8px;
+        border-radius: 12px;
+      }
+
+      .pose-suit {
+        font-size: 1.2rem;
+        width: 22px;
+      }
+
+      .pose-title {
+        font-size: 0.88rem;
+      }
+
+      .pose-status {
+        font-size: 0.66rem;
+      }
+
+      .pose-thumb {
+        inset: auto;
+        right: 6px;
+        width: 34px;
+        height: 34px;
+        border-radius: 6px;
+        border: 1px solid var(--cream);
+        opacity: 1;
+      }
+
+      .camera-bottom-bar {
+        padding: 2px 0;
+      }
+
+      .camera-bottom-dice,
+      .camera-bottom-chip {
+        display: none !important;
+      }
+
+      .btn-burgundy-pill {
+        padding: 9px 24px;
+        font-size: 0.88rem;
+        width: auto;
+      }
+
+      /* Prévisualisation côte à côte en paysage mobile */
+      #screen-preview {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 20px;
+      }
+
+      .preview-strip-col {
+        flex: 0.7;
+        width: auto;
+        position: sticky;
+        top: 0;
+      }
+
+      #collage-canvas {
+        max-height: 76dvh;
+        max-width: 36vw;
+      }
+
+      .preview-controls-col {
+        flex: 1.3;
+        padding-bottom: 16px;
+      }
+
+      .preview-script-heading {
+        font-size: 2.1rem;
+        text-align: left;
+        margin-bottom: 6px;
+      }
+
+      .preview-sub-instruction {
+        text-align: left;
+        font-size: 0.84rem;
+        margin-bottom: 8px;
+      }
+
+      .preview-deco-row {
+        display: none;
+      }
+    }
+
+    /* =========================================================================
+       IMPRESSION 10x15 CM (CANON SELPHY)
+    ========================================================================= */
+    @page {
+      size: 100mm 150mm;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+
+      .outer-stripes-top,
+      .outer-stripes-bottom,
+      .outer-stripes-left,
+      .outer-stripes-right,
+      .board-frame,
+      .queen-corner,
+      .top-bar-right,
+      .screen,
+      .modal-backdrop,
+      #flash-overlay,
+      #toast {
+        display: none !important;
+      }
+
+      #print-area {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 100vw;
+        height: 100vh;
+        margin: 0;
+        padding: 0;
+      }
+
+      #print-image {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+    }
+
+    /* ===== Maquette rose (Figma) : pas de damier, de coins Q ♥, de dés ni de jetons ===== */
+    .outer-stripes-top, .outer-stripes-bottom, .outer-stripes-left, .outer-stripes-right,
+    .queen-corner, .home-theme-tag,
+    .home-dice-deco, .chip-overlap, .dice-overlap,
+    .camera-bottom-dice, .camera-bottom-chip, .import-howto-chip, .import-bottom-dice,
+    .preview-deco-row, .filter-pill-btn[data-filter="red"] { display: none !important; }
+    .board-frame { inset: 14px; border-width: 2px; }
+    .board-frame::before { inset: 6px; border-color: rgba(236, 42, 116, 0.6); }
+    /* Compte à rebours : disque crème + chiffre rose */
+    .countdown-chip-wrap svg { display: none; }
+    .countdown-chip-wrap { background: var(--cream); border-radius: 50%; }
+    .countdown-digit { font-weight: 400; font-size: clamp(4rem, 11vw, 9rem); margin-top: 0; }
+    /* Les textes en Libertinus n'existent qu'en Regular */
+    h1, h2, h3, .page-serif-title, .home-logo-word, .home-card-title, .howto-title, .howto-counter-big { font-weight: 400 !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Définition des illustrations vectorielles réutilisables (Jeton de Poker, Dés 3D, Étoile 4 branches) -->
+  <svg width="0" height="0" style="position: absolute;">
+    <defs>
+      <!-- Jeton de Casino Bordeaux & Crème -->
+      <symbol id="svg-poker-chip" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="59.5" fill="#fff6ea" />
+        <image x="3" y="3" width="114" height="114" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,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" />
+      </symbol>
+
+      <!-- Jeton de Casino Inversé (Crème sur fond Bordeaux pour le compte à rebours) -->
+      <symbol id="svg-poker-chip-light" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="58.5" fill="#fff6ea" />
+        <image x="4" y="4" width="112" height="112" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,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" />
+      </symbol>
+
+      <!-- Paire de Dés Casino 3D -->
+      <symbol id="svg-dice-pair" viewBox="0 0 315 349">
+        <image x="0" y="0" width="315" height="349" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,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" />
+      </symbol>
+
+      <!-- Étoile 4 branches Vegas -->
+      <symbol id="svg-star" viewBox="0 0 40 40">
+        <path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0 Z" fill="currentColor" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Bordures rayées extérieures -->
+  <div class="outer-stripes-top"></div>
+  <div class="outer-stripes-bottom"></div>
+  <div class="outer-stripes-left"></div>
+  <div class="outer-stripes-right"></div>
+
+  <!-- Plateau de fond "Carte à jouer" -->
+  <div class="board-frame"></div>
+
+  <!-- Coins Dame de Cœur (Q ♥) -->
+  <div class="queen-corner top-left">
+    <span class="q-letter">Q</span>
+    <span class="q-heart">♥</span>
+  </div>
+  <div class="queen-corner bottom-right">
+    <span class="q-letter">Q</span>
+    <span class="q-heart">♥</span>
+  </div>
+
+  <!-- Boutons permanents en haut à droite -->
+  <div class="top-bar-right">
+    <button class="pill-outline-sm" id="btn-open-queue">
+      E-MAILS (<span id="queue-count">0</span>)
+    </button>
+    <button class="pill-outline-sm" id="btn-fullscreen">
+      PLEIN ÉCRAN
+    </button>
+  </div>
+
+  <!-- Flash blanc & Notification -->
+  <div id="flash-overlay"></div>
+  <div id="toast"></div>
+
+  <!-- =========================================================================
+       ÉCRAN 1 : ACCUEIL
+  ========================================================================= -->
+  <section id="screen-home" class="screen active">
+    <!-- Étoiles décoratives -->
+    <svg class="deco-star" style="width: 30px; height: 30px; top: 14%; left: 51%; transform: rotate(12deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 24px; height: 24px; top: 50%; left: 4%; transform: rotate(-10deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 24px; height: 24px; bottom: 26%; left: 4%; transform: rotate(15deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 38px; height: 38px; bottom: 16%; left: 27%; transform: rotate(-8deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 22px; height: 22px; bottom: 24%; left: 41%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 22px; height: 22px; bottom: 12%; left: 52%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 20px; height: 20px; bottom: 9%; right: 13%;"><use href="#svg-star"/></svg>
+
+    <!-- Colonne Gauche : Titre Photo Booth des 20 ans -->
+    <div class="home-left">
+      <div class="home-theme-tag">JOYEUX ANNIVERSAIRE</div>
+
+      <div class="home-logo-stack">
+        <div class="home-logo-word">PHOTO</div>
+        <div class="home-logo-script">des 20 ans</div>
+        <div class="home-logo-word">BOOTH</div>
+      </div>
+
+      <div class="home-tagline">FAITES VOS JEUX, SOURIEZ !</div>
+      <div class="home-event-meta">19 NOVEMBRE 2026 &nbsp;·&nbsp; FERME DE KERPRAT</div>
+
+      <!-- Dés en bas à gauche -->
+      <svg class="home-dice-deco">
+        <use href="#svg-dice-pair" />
+      </svg>
+    </div>
+
+    <!-- Colonne Droite : Les 2 cartes de mode -->
+    <div class="home-right">
+      <!-- Mode Caméra -->
+      <div class="home-card-camera" id="btn-go-camera" role="button" tabindex="0">
+        <svg class="chip-overlap"><use href="#svg-poker-chip" /></svg>
+        <div class="home-card-title">MODE CAMÉRA</div>
+        <div class="home-card-desc">
+          PRISE AUTOMATIQUE DE 4 PHOTOS À LA SUITE AVEC COMPTE À REBOURS ET FLASH.
+        </div>
+        <span class="home-card-pill-light">LANCER · 4 POSES</span>
+      </div>
+
+      <!-- Mode Import -->
+      <div class="home-card-import" id="btn-go-import" role="button" tabindex="0">
+        <svg class="dice-overlap"><use href="#svg-dice-pair" /></svg>
+        <div class="home-card-title">MODE IMPORT</div>
+        <div class="home-card-desc">
+          SÉLECTIONNEZ 4 PHOTOS PRISES AVEC L'APPAREIL PHOTO DEPUIS LA GALERIE.
+        </div>
+        <span class="home-card-pill-outline">CHOISIR 4 PHOTOS</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       ÉCRAN 2 : STUDIO CAMÉRA
+  ========================================================================= -->
+  <section id="screen-camera" class="screen">
+    <svg class="deco-star" style="width: 26px; height: 26px; top: 9%; left: 67%; transform: rotate(15deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 18px; height: 18px; top: 13%; right: 2%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 28px; height: 28px; bottom: 16%; left: 3%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 32px; height: 32px; bottom: 8%; right: 28%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 18px; height: 18px; bottom: 10%; right: 8%;"><use href="#svg-star"/></svg>
+
+    <!-- Barre supérieure Studio Caméra -->
+    <div class="top-nav-row">
+      <div class="nav-left-group">
+        <button class="btn-back-pill" id="btn-back-from-camera">← RETOUR</button>
+        <h2 class="page-serif-title" id="camera-header-title">STUDIO CAMÉRA</h2>
+      </div>
+      <div class="camera-mirror-wrap">
+        <button class="pill-outline-sm" id="btn-flip-mirror">MIROIR</button>
+      </div>
+    </div>
+
+    <!-- Zone Centrale : Cadre Vidéo + 4 Cartes de Pose -->
+    <div class="camera-main-grid">
+      <div class="camera-stage-box">
+        <div class="camera-crop-frame">
+          <!-- Équerres de visée -->
+          <div class="viewfinder-corner tl" id="vf-tl"></div>
+          <div class="viewfinder-corner tr" id="vf-tr"></div>
+          <div class="viewfinder-corner bl" id="vf-bl"></div>
+          <div class="viewfinder-corner br" id="vf-br"></div>
+
+          <!-- Placeholder icône caméra -->
+          <div class="camera-placeholder">
+            <svg width="56" height="46" viewBox="0 0 56 46" fill="none" stroke="#fff6ea" stroke-width="2.2">
+              <rect x="3" y="9" width="50" height="34" rx="6" />
+              <path d="M19 9L22 3H34L37 9" />
+              <circle cx="28" cy="26" r="9" />
+            </svg>
+            <span>APERÇU CAMÉRA</span>
+          </div>
+
+          <video id="camera-video" autoplay playsinline muted></video>
+
+          <!-- Compte à rebours avec Jeton de Casino -->
+          <div class="countdown-overlay" id="countdown-overlay">
+            <div class="countdown-chip-wrap">
+              <svg><use href="#svg-poker-chip-light" /></svg>
+              <span class="countdown-digit" id="countdown-number">3</span>
+            </div>
+            <div class="countdown-smile" id="countdown-label">Souris !</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Les 4 Poses à droite -->
+      <div class="poses-column">
+        <div class="pose-card" id="slot-0">
+          <div class="pose-suit">♠</div>
+          <div class="pose-info">
+            <div class="pose-title">POSE 1</div>
+            <div class="pose-status" id="slot-status-0">EN ATTENTE</div>
+          </div>
+          <img class="pose-thumb" id="slot-img-0" alt="Pose 1" />
+        </div>
+
+        <div class="pose-card" id="slot-1">
+          <div class="pose-suit">♥</div>
+          <div class="pose-info">
+            <div class="pose-title">POSE 2</div>
+            <div class="pose-status" id="slot-status-1">EN ATTENTE</div>
+          </div>
+          <img class="pose-thumb" id="slot-img-1" alt="Pose 2" />
+        </div>
+
+        <div class="pose-card" id="slot-2">
+          <div class="pose-suit">♦</div>
+          <div class="pose-info">
+            <div class="pose-title">POSE 3</div>
+            <div class="pose-status" id="slot-status-2">EN ATTENTE</div>
+          </div>
+          <img class="pose-thumb" id="slot-img-2" alt="Pose 3" />
+        </div>
+
+        <div class="pose-card" id="slot-3">
+          <div class="pose-suit">♣</div>
+          <div class="pose-info">
+            <div class="pose-title">POSE 4</div>
+            <div class="pose-status" id="slot-status-3">EN ATTENTE</div>
+          </div>
+          <img class="pose-thumb" id="slot-img-3" alt="Pose 4" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Barre inférieure avec Dés, Bouton Démarrer/Annuler et Jeton -->
+    <div class="camera-bottom-bar">
+      <svg class="camera-bottom-dice">
+        <use href="#svg-dice-pair" />
+      </svg>
+
+      <button class="btn-burgundy-pill" id="btn-start-capture">
+        DÉMARRER LA SÉANCE · 4 PHOTOS
+      </button>
+
+      <svg class="camera-bottom-chip" id="camera-bottom-chip">
+        <use href="#svg-poker-chip" />
+      </svg>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       ÉCRAN 3 : MODE IMPORT
+  ========================================================================= -->
+  <section id="screen-import" class="screen">
+    <svg class="deco-star" style="width: 26px; height: 26px; top: 9%; left: 67%; transform: rotate(15deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 20px; height: 20px; top: 13%; right: 2%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 26px; height: 26px; bottom: 8%; left: 58%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 30px; height: 30px; bottom: 8%; right: 28%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 18px; height: 18px; bottom: 10%; right: 8%;"><use href="#svg-star"/></svg>
+
+    <div class="top-nav-row">
+      <div class="nav-left-group">
+        <button class="btn-back-pill" id="btn-back-from-import">← RETOUR</button>
+        <h2 class="page-serif-title">MODE IMPORT</h2>
+      </div>
+    </div>
+
+    <div class="import-main-layout">
+      <!-- Grille 2x2 des 4 emplacements photos -->
+      <div class="import-slots-grid" id="import-slots-grid">
+        <div class="import-slot-card" data-slot="0">
+          <div class="import-plus-circle">+</div>
+          <div class="import-slot-title">PHOTO 1</div>
+          <div class="import-slot-sub">TOUCHER POUR CHOISIR</div>
+        </div>
+        <div class="import-slot-card" data-slot="1">
+          <div class="import-plus-circle">+</div>
+          <div class="import-slot-title">PHOTO 2</div>
+          <div class="import-slot-sub">TOUCHER POUR CHOISIR</div>
+        </div>
+        <div class="import-slot-card" data-slot="2">
+          <div class="import-plus-circle">+</div>
+          <div class="import-slot-title">PHOTO 3</div>
+          <div class="import-slot-sub">TOUCHER POUR CHOISIR</div>
+        </div>
+        <div class="import-slot-card" data-slot="3">
+          <div class="import-plus-circle">+</div>
+          <div class="import-slot-title">PHOTO 4</div>
+          <div class="import-slot-sub">TOUCHER POUR CHOISIR</div>
+        </div>
+      </div>
+
+      <!-- Panneau "Comment ça marche ?" -->
+      <div class="import-howto-card">
+        <div>
+          <h3 class="howto-title">COMMENT ÇA<br/>MARCHE ?</h3>
+          <div class="howto-steps">
+            <div class="howto-step">
+              <div class="howto-num">1</div>
+              <div class="howto-text">PRENDS 4 PHOTOS AVEC L'APPAREIL PHOTO.</div>
+            </div>
+            <div class="howto-step">
+              <div class="howto-num">2</div>
+              <div class="howto-text">SÉLECTIONNE-LES DANS LA GALERIE.</div>
+            </div>
+            <div class="howto-step">
+              <div class="howto-num">3</div>
+              <div class="howto-text">ORDONNE-LES, PUIS CRÉE TA STRIP.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="howto-counter-box">
+          <div class="howto-counter-big" id="import-counter-big">0 / 4</div>
+          <div class="howto-counter-label">PHOTOS CHOISIES</div>
+        </div>
+
+        <svg class="import-howto-chip">
+          <use href="#svg-poker-chip" />
+        </svg>
+      </div>
+    </div>
+
+    <input type="file" id="file-input" multiple accept="image/*" style="display: none;" />
+
+    <!-- Barre inférieure Mode Import -->
+    <div class="camera-bottom-bar import-bottom-bar">
+      <svg class="import-bottom-dice">
+        <use href="#svg-dice-pair" />
+      </svg>
+
+      <button class="btn-create-strip" id="btn-create-strip">
+        CRÉER MA STRIP
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       ÉCRAN DE PRÉPARATION : VOS PHOTOS SONT EN PRÉPARATION
+  ========================================================================= -->
+  <section id="screen-preparing" class="screen">
+    <svg class="deco-star" style="width: 28px; height: 28px; top: 16%; left: 22%; transform: rotate(-12deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 34px; height: 34px; top: 18%; right: 20%; transform: rotate(15deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 24px; height: 24px; bottom: 20%; left: 26%; transform: rotate(8deg);"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 30px; height: 30px; bottom: 18%; right: 24%; transform: rotate(-10deg);"><use href="#svg-star"/></svg>
+
+    <svg class="preparing-chip-spinner">
+      <use href="#svg-star" />
+    </svg>
+
+    <div class="preparing-script-sub">Un petit instant...</div>
+    <h2 class="preparing-title">VOS PHOTOS SONT EN PRÉPARATION</h2>
+
+    <div class="preparing-dots-bar">
+      <span>♠</span>
+      <span>♥</span>
+      <span>♦</span>
+      <span>♣</span>
+    </div>
+
+    <div class="preparing-caption">CRÉATION DE VOTRE STRIP & DE VOTRE VIDÉO SOUVENIR</div>
+  </section>
+
+  <!-- =========================================================================
+       ÉCRAN 4 : PRÉVISUALISATION, E-MAIL & IMPRESSION
+  ========================================================================= -->
+  <section id="screen-preview" class="screen">
+    <svg class="deco-star" style="width: 18px; height: 18px; top: 9%; left: 46%; z-index: 0;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 28px; height: 28px; top: 30%; left: 45.5%; z-index: 0;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 26px; height: 26px; top: 30%; right: 11%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 30px; height: 30px; bottom: 10%; right: 18%;"><use href="#svg-star"/></svg>
+    <svg class="deco-star" style="width: 18px; height: 18px; bottom: 13%; right: 8%;"><use href="#svg-star"/></svg>
+
+    <!-- Colonne Gauche : La Strip 10x15 inclinée avec son ombre bordeaux -->
+    <div class="preview-strip-col">
+      <div class="strip-card-wrapper">
+        <canvas id="collage-canvas" width="1200" height="1800"></canvas>
+      </div>
+    </div>
+
+    <!-- Colonne Droite : Joyeux anniversaire + Télécharger + Email + Imprimer / Recommencer -->
+    <div class="preview-controls-col">
+      <h2 class="preview-script-heading">
+        Joyeux <br/>anniversaire !
+      </h2>
+
+      <div class="preview-sub-instruction">
+        RÉCUPÈRE TA STRIP & TA VIDÉO OU ENVOIE-LES PAR E-MAIL.
+      </div>
+
+      <!-- Choix du filtre photo : Classique / Noir & Blanc / Rouge Vegas DA -->
+      <div class="filter-selector-row">
+        <button type="button" class="filter-pill-btn active" data-filter="classic">
+          ♦ CLASSIQUE
+        </button>
+        <button type="button" class="filter-pill-btn" data-filter="bw">
+          ♠ NOIR & BLANC
+        </button>
+        <button type="button" class="filter-pill-btn" data-filter="red">
+          ♥ ROUGE VEGAS
+        </button>
+      </div>
+
+      <div class="preview-download-row">
+        <button class="btn-download-strip" id="btn-download">
+          TÉLÉCHARGER LA STRIP
+        </button>
+        <button class="btn-outline-action" id="btn-download-video">
+          🎬 TÉLÉCHARGER LA VIDÉO
+        </button>
+      </div>
+
+      <div class="inline-email-label">ENVOYER PAR E-MAIL</div>
+      <div class="inline-email-row">
+        <input
+          type="email"
+          id="guest-email-input"
+          class="inline-email-input"
+          placeholder="TON@EMAIL.COM"
+          autocomplete="off"
+          inputmode="email"
+        />
+        <button class="btn-inline-send" id="btn-confirm-email">
+          ENVOYER
+        </button>
+      </div>
+
+      <!-- Raccourcis tactiles discrets pour aider sur tablette -->
+      <div class="quick-domains-bar">
+        <button type="button" class="quick-domain-btn" data-domain="@gmail.com">@gmail.com</button>
+        <button type="button" class="quick-domain-btn" data-domain="@icloud.com">@icloud.com</button>
+        <button type="button" class="quick-domain-btn" data-domain="@outlook.fr">@outlook.fr</button>
+        <button type="button" class="quick-domain-btn" data-domain="@hotmail.fr">@hotmail.fr</button>
+        <button type="button" class="quick-domain-btn" data-domain="@orange.fr">@orange.fr</button>
+      </div>
+
+      <div class="preview-bottom-actions">
+        <button class="btn-outline-action" id="btn-restart">
+          RECOMMENCER
+        </button>
+      </div>
+
+      <!-- Décorations bas droite : Dés + Jeton -->
+      <div class="preview-deco-row">
+        <svg class="preview-deco-dice"><use href="#svg-dice-pair" /></svg>
+        <svg class="preview-deco-chip"><use href="#svg-poker-chip" /></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       MODALE CARNET D'ENVOIS E-MAILS & CONFIGURATION GOOGLE SCRIPT
+  ========================================================================= -->
+  <div class="modal-backdrop" id="modal-queue">
+    <div class="modal-card">
+      <button class="modal-close" id="btn-close-queue-modal">✕</button>
+      <h3 class="page-serif-title modal-title">CARNET D'ENVOIS E-MAILS</h3>
+      <p style="font-size: 0.92rem; letter-spacing: 1px; line-height: 1.4; opacity: 0.85;">
+        Chaque demande d'envoi par e-mail est enregistrée ici avec sa photo. Si la tablette est connectée en Wi-Fi Direct à la Canon Selphy, vous pouvez tout envoyer d'un clic dès le retour du Wi-Fi Internet.
+      </p>
+
+      <div class="queue-list" id="queue-list-container"></div>
+
+      <details style="margin: 12px 0; background: var(--cream-card); padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--burgundy);">
+        <summary style="cursor: pointer; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; font-size: 0.9rem;">
+          ⚙️ URL Google Apps Script (Drive + Envoi automatique Gmail)
+        </summary>
+        <div style="margin-top: 8px; font-size: 0.85rem; letter-spacing: 1px;">
+          📁 Dossier Google Drive lié :
+          <a href="https://drive.google.com/drive/folders/1IuJ2LhzsKB2WAt0nEgn5eDKLoVG3FjaL?usp=sharing" target="_blank" rel="noopener" style="color: var(--burgundy); font-weight: 700; text-decoration: underline;">
+            Ouvrir le dossier Drive (1IuJ2LhzsKB2WAt0nEgn5eDKLoVG3FjaL)
+          </a>
+        </div>
+        <input
+          type="url"
+          id="webhook-url-input"
+          class="inline-email-input"
+          style="width: 100%; margin-top: 10px; font-size: 0.9rem; padding: 10px 14px;"
+          placeholder="https://script.google.com/macros/s/.../exec"
+        />
+      </details>
+
+      <div class="modal-actions-row">
+        <button class="btn-burgundy-pill modal-action-btn" id="btn-send-all-queue">
+          ENVOYER TOUT EN AUTO
+        </button>
+        <button class="btn-outline-action modal-action-btn" id="btn-test-drive">
+          🧪 TESTER LE DRIVE
+        </button>
+        <button class="btn-outline-action modal-action-btn modal-action-btn-sm" id="btn-clear-queue">
+          🗑️ REMETTRE À ZÉRO
+        </button>
+      </div>
+      <div id="drive-test-status" style="margin-top: 10px; font-size: 0.88rem; letter-spacing: 0.8px; line-height: 1.4; display: none; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--burgundy); background: var(--cream-card);"></div>
+    </div>
+  </div>
+
+  <!-- Zone invisible dédiée à l'impression 10x15 cm -->
+  <div id="print-area">
+    <img id="print-image" alt="Strip Photobooth Lou-anne" />
+  </div>
+
+  <script>
+    (function () {
+      // URL Google Apps Script configurée en dur pour le Drive et l'envoi Gmail :
+      const DEFAULT_GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxEgDCQ0E2PRLP0aHtLBuLf-VFFGfiGrkJE02k-tH_pm03-CsFx1MVFMCvoYoN5xNYBfQ/exec';
+      // ID exact de votre dossier Google Drive (https://drive.google.com/drive/folders/1IuJ2LhzsKB2WAt0nEgn5eDKLoVG3FjaL)
+      const GOOGLE_DRIVE_FOLDER_ID = '1IuJ2LhzsKB2WAt0nEgn5eDKLoVG3FjaL';
+      const WEBHOOK_STORAGE_KEY = 'louanne_photobooth_webhook_url_v2';
+
+      const state = {
+        currentScreen: 'home',
+        stream: null,
+        isCapturing: false,
+        cancelRequested: false,
+        isMirrored: true,
+        photos: [null, null, null, null], // 4 slots
+        activeImportSlot: null,
+        photoFilter: 'classic', // 'classic' | 'bw' | 'red'
+        currentVideo: null
+      };
+
+      const screens = {
+        home: document.getElementById('screen-home'),
+        camera: document.getElementById('screen-camera'),
+        import: document.getElementById('screen-import'),
+        preparing: document.getElementById('screen-preparing'),
+        preview: document.getElementById('screen-preview')
+      };
+
+      const videoEl = document.getElementById('camera-video');
+      const cameraHeaderTitle = document.getElementById('camera-header-title');
+      const btnBackFromCamera = document.getElementById('btn-back-from-camera');
+      const btnFlipMirror = document.getElementById('btn-flip-mirror');
+      const countdownOverlay = document.getElementById('countdown-overlay');
+      const countdownNumber = document.getElementById('countdown-number');
+      const countdownLabel = document.getElementById('countdown-label');
+      const flashOverlay = document.getElementById('flash-overlay');
+      const btnStartCapture = document.getElementById('btn-start-capture');
+      const fileInput = document.getElementById('file-input');
+      const importCounterBig = document.getElementById('import-counter-big');
+      const btnCreateStrip = document.getElementById('btn-create-strip');
+      const collageCanvas = document.getElementById('collage-canvas');
+      const printImage = document.getElementById('print-image');
+      const toastEl = document.getElementById('toast');
+
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      function showToast(message, duration = 3200) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, duration);
+      }
+
+      // Effets sonores Web Audio API
+      function playSound(type) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!playSound.ctx) playSound.ctx = new AudioCtx();
+          const ctx = playSound.ctx;
+          if (ctx.state === 'suspended') ctx.resume();
+
+          if (type === 'beep') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(740, ctx.currentTime);
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.13);
+          } else if (type === 'shutter') {
+            const bufferSize = ctx.sampleRate * 0.08;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.02));
+            }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.3, ctx.currentTime);
+            noise.connect(gain);
+            gain.connect(ctx.destination);
+            noise.start();
+          }
+        } catch (e) {}
+      }
+
+      function triggerFlash() {
+        flashOverlay.classList.add('flash-active');
+        playSound('shutter');
+        setTimeout(() => {
+          flashOverlay.classList.remove('flash-active');
+        }, 120);
+      }
+
+      function switchScreen(target) {
+        Object.keys(screens).forEach((key) => {
+          screens[key].classList.toggle('active', key === target);
+        });
+        if (screens[target]) {
+          screens[target].scrollTop = 0;
+        }
+        state.currentScreen = target;
+      }
+
+      // Plein écran
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {
+            showToast('Plein écran non supporté sur ce navigateur.');
+          });
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // =========================================================================
+      // PARCOURS 1 : STUDIO CAMÉRA
+      // =========================================================================
+      async function startCameraStream() {
+        stopCameraStream();
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: 'user',
+              width: { ideal: 1920 },
+              height: { ideal: 1080 }
+            }
+          });
+          state.stream = stream;
+          videoEl.srcObject = stream;
+          await videoEl.play();
+          return true;
+        } catch (err) {
+          showToast('Caméra inaccessible : vérifiez les permissions du navigateur.');
+          return false;
+        }
+      }
+
+      function stopCameraStream() {
+        if (state.stream) {
+          state.stream.getTracks().forEach((t) => t.stop());
+          state.stream = null;
+        }
+        videoEl.srcObject = null;
+      }
+
+      function setViewfinderVisible(visible) {
+        ['vf-tl', 'vf-tr', 'vf-bl', 'vf-br'].forEach((id) => {
+          document.getElementById(id).style.display = visible ? 'block' : 'none';
+        });
+      }
+
+      function resetCameraUI() {
+        state.isCapturing = false;
+        state.cancelRequested = false;
+        cameraHeaderTitle.textContent = 'STUDIO CAMÉRA';
+        btnBackFromCamera.style.display = 'inline-block';
+        btnFlipMirror.style.display = 'inline-block';
+        document.getElementById('camera-bottom-chip').style.display = 'block';
+        btnStartCapture.textContent = 'DÉMARRER LA SÉANCE · 4 PHOTOS';
+        btnStartCapture.classList.remove('outline-mode');
+        countdownOverlay.classList.remove('visible');
+        setViewfinderVisible(true);
+
+        for (let i = 0; i < 4; i++) {
+          const card = document.getElementById(`slot-${i}`);
+          const status = document.getElementById(`slot-status-${i}`);
+          const thumb = document.getElementById(`slot-img-${i}`);
+          card.className = 'pose-card';
+          status.textContent = 'EN ATTENTE';
+          thumb.removeAttribute('src');
+        }
+      }
+
+      function updatePoseCardsState(currentIndex) {
+        for (let i = 0; i < 4; i++) {
+          const card = document.getElementById(`slot-${i}`);
+          const status = document.getElementById(`slot-status-${i}`);
+          card.className = 'pose-card';
+          if (i < currentIndex) {
+            card.classList.add('state-done');
+            status.textContent = 'PRISE';
+          } else if (i === currentIndex) {
+            card.classList.add('state-active');
+            status.textContent = 'EN COURS...';
+          } else {
+            card.classList.add('state-waiting');
+            status.textContent = 'EN ATTENTE';
+          }
+        }
+      }
+
+      function captureFrameFromVideo() {
+        return new Promise((resolve) => {
+          const vw = videoEl.videoWidth || 1280;
+          const vh = videoEl.videoHeight || 720;
+
+          // Recadre directement aux proportions exactes d'une case du collage (533 x 660)
+          // pour que ce qui est vu dans le cadre caméra soit 100 % identique au collage final
+          const targetRatio = 533 / 660;
+          const videoRatio = vw / vh;
+          let sx = 0;
+          let sy = 0;
+          let sw = vw;
+          let sh = vh;
+
+          if (videoRatio > targetRatio) {
+            sw = Math.round(vh * targetRatio);
+            sx = Math.round((vw - sw) / 2);
+          } else {
+            sh = Math.round(vw / targetRatio);
+            sy = Math.round((vh - sh) / 2);
+          }
+
+          const outW = 1066;
+          const outH = 1320;
+          const tempCanvas = document.createElement('canvas');
+          tempCanvas.width = outW;
+          tempCanvas.height = outH;
+          const ctx = tempCanvas.getContext('2d');
+
+          if (state.isMirrored) {
+            ctx.translate(outW, 0);
+            ctx.scale(-1, 1);
+          }
+          ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, outW, outH);
+
+          const dataUrl = tempCanvas.toDataURL('image/jpeg', 0.92);
+          const img = new Image();
+          img.onload = () => resolve({ img, dataUrl });
+          img.src = dataUrl;
+        });
+      }
+
+      async function runCameraSequence() {
+        // Si une séance est déjà en cours, le bouton sert à "ANNULER LA SÉANCE"
+        if (state.isCapturing) {
+          state.cancelRequested = true;
+          resetCameraUI();
+          showToast('Séance annulée.');
+          return;
+        }
+
+        state.isCapturing = true;
+        state.cancelRequested = false;
+        state.photos = [null, null, null, null];
+
+        btnBackFromCamera.style.display = 'none';
+        btnFlipMirror.style.display = 'none';
+        document.getElementById('camera-bottom-chip').style.display = 'none';
+        setViewfinderVisible(false);
+        btnStartCapture.textContent = 'ANNULER LA SÉANCE';
+        btnStartCapture.classList.add('outline-mode');
+
+        for (let poseIdx = 0; poseIdx < 4; poseIdx++) {
+          if (state.cancelRequested) return;
+
+          cameraHeaderTitle.textContent = `POSE ${poseIdx + 1} SUR 4`;
+          updatePoseCardsState(poseIdx);
+          countdownOverlay.classList.add('visible');
+          countdownLabel.textContent = 'Souris !';
+
+          // Compte à rebours : 3, 2, 1 pour la 1re photo, puis 2, 1 (2 secondes) entre les suivantes
+          const startCount = poseIdx === 0 ? 3 : 2;
+          for (let c = startCount; c >= 1; c--) {
+            if (state.cancelRequested) return;
+            countdownNumber.textContent = c;
+            playSound('beep');
+            await wait(1000);
+          }
+
+          if (state.cancelRequested) return;
+
+          // Masque brièvement l'overlay pour voir son visage au moment du flash
+          countdownOverlay.classList.remove('visible');
+          triggerFlash();
+
+          const { img, dataUrl } = await captureFrameFromVideo();
+          state.photos[poseIdx] = img;
+
+          const thumb = document.getElementById(`slot-img-${poseIdx}`);
+          thumb.src = dataUrl;
+
+          const card = document.getElementById(`slot-${poseIdx}`);
+          const status = document.getElementById(`slot-status-${poseIdx}`);
+          card.className = 'pose-card state-done';
+          status.textContent = 'PRISE';
+
+          await wait(450);
+        }
+
+        if (state.cancelRequested) return;
+
+        stopCameraStream();
+        resetCameraUI();
+        switchScreen('preparing');
+        await wait(950);
+        await renderCollage();
+        switchScreen('preview');
+      }
+
+      document.getElementById('btn-go-camera').addEventListener('click', async () => {
+        resetCameraUI();
+        switchScreen('camera');
+        await startCameraStream();
+      });
+
+      btnBackFromCamera.addEventListener('click', () => {
+        stopCameraStream();
+        resetCameraUI();
+        switchScreen('home');
+      });
+
+      btnFlipMirror.addEventListener('click', () => {
+        state.isMirrored = !state.isMirrored;
+        videoEl.classList.toggle('unmirrored', !state.isMirrored);
+      });
+
+      btnStartCapture.addEventListener('click', runCameraSequence);
+
+      // =========================================================================
+      // PARCOURS 2 : MODE IMPORT
+      // =========================================================================
+      function renderImportSlots() {
+        const cards = document.querySelectorAll('.import-slot-card');
+        let filledCount = 0;
+
+        cards.forEach((card, idx) => {
+          const imgObj = state.photos[idx];
+          if (imgObj) {
+            filledCount++;
+            card.innerHTML = `
+              <img src="${imgObj.src}" alt="Photo ${idx + 1}" />
+              <span class="slot-replace-badge">CHANGER</span>
+            `;
+          } else {
+            card.innerHTML = `
+              <div class="import-plus-circle">+</div>
+              <div class="import-slot-title">PHOTO ${idx + 1}</div>
+              <div class="import-slot-sub">TOUCHER POUR CHOISIR</div>
+            `;
+          }
+        });
+
+        importCounterBig.textContent = `${filledCount} / 4`;
+        btnCreateStrip.classList.toggle('ready', filledCount === 4);
+      }
+
+      function readFileAsImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Image invalide'));
+            img.src = e.target.result;
+          };
+          reader.onerror = () => reject(new Error('Erreur de lecture'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      document.querySelectorAll('.import-slot-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          state.activeImportSlot = Number(card.dataset.slot);
+          fileInput.click();
+        });
+      });
+
+      fileInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) return;
+
+        try {
+          const loadedImages = await Promise.all(files.slice(0, 4).map(readFileAsImage));
+
+          if (loadedImages.length === 1 && state.activeImportSlot !== null) {
+            // Remplit le slot touché
+            state.photos[state.activeImportSlot] = loadedImages[0];
+          } else {
+            // Si l'utilisateur sélectionne plusieurs photos d'un coup, remplit les slots vides ou depuis le début
+            let startIdx = state.activeImportSlot !== null ? state.activeImportSlot : 0;
+            for (const img of loadedImages) {
+              // Cherche le premier slot vide, sinon écrase à partir de startIdx
+              let emptyIdx = state.photos.findIndex((p) => p === null);
+              if (emptyIdx !== -1) {
+                state.photos[emptyIdx] = img;
+              } else {
+                state.photos[startIdx % 4] = img;
+                startIdx++;
+              }
+            }
+          }
+
+          renderImportSlots();
+
+          // Passage automatique ou via le bouton "CRÉER MA STRIP" dès que les 4 photos y sont
+          const filledCount = state.photos.filter(Boolean).length;
+          if (filledCount === 4 && loadedImages.length === 4) {
+            await wait(350);
+            switchScreen('preparing');
+            await wait(950);
+            await renderCollage();
+            switchScreen('preview');
+          }
+        } catch (err) {
+          showToast('Erreur lors du chargement de la photo.');
+        } finally {
+          fileInput.value = '';
+          state.activeImportSlot = null;
+        }
+      });
+
+      btnCreateStrip.addEventListener('click', async () => {
+        const filledCount = state.photos.filter(Boolean).length;
+        if (filledCount < 4) {
+          showToast(`Sélectionnez encore ${4 - filledCount} photo(s) !`);
+          return;
+        }
+        switchScreen('preparing');
+        await wait(950);
+        await renderCollage();
+        switchScreen('preview');
+      });
+
+      document.getElementById('btn-go-import').addEventListener('click', () => {
+        state.photos = [null, null, null, null];
+        renderImportSlots();
+        switchScreen('import');
+      });
+
+      document.getElementById('btn-back-from-import').addEventListener('click', () => {
+        switchScreen('home');
+      });
+
+      // =========================================================================
+      // ÉCRAN 4 : GÉNÉRATION DU CANVAS 10x15 CM (LOU-ANNE LE STRAT)
+      // =========================================================================
+      function drawImageCoverRounded(ctx, img, x, y, w, h, radius, filterMode = 'classic') {
+        const imgRatio = img.width / img.height;
+        const slotRatio = w / h;
+        let drawW, drawH, offsetX, offsetY;
+
+        if (imgRatio > slotRatio) {
+          drawH = h;
+          drawW = h * imgRatio;
+          offsetX = -(drawW - w) / 2;
+          offsetY = 0;
+        } else {
+          drawW = w;
+          drawH = w / imgRatio;
+          offsetX = 0;
+          offsetY = -(drawH - h) / 2;
+        }
+
+        // Rendu sur un canvas intermédiaire pour appliquer les filtres (Noir & Blanc ou Rouge Vegas DA) pixel par pixel
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = w;
+        offCanvas.height = h;
+        const offCtx = offCanvas.getContext('2d');
+        offCtx.drawImage(img, offsetX, offsetY, drawW, drawH);
+
+        if (filterMode === 'bw' || filterMode === 'red') {
+          const imgData = offCtx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+
+          if (filterMode === 'bw') {
+            // Noir & Blanc doux et contrasté (style studio argentique)
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i];
+              const g = d[i + 1];
+              const b = d[i + 2];
+              let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              lum = (lum - 128) * 1.12 + 128;
+              if (lum < 0) lum = 0;
+              if (lum > 255) lum = 255;
+              d[i] = lum;
+              d[i + 1] = lum;
+              d[i + 2] = lum;
+            }
+          } else if (filterMode === 'red') {
+            // Filtre ROUGE VEGAS (dans la DA Bordeaux #ec2a74 / Rouge Casino / Crème #fff6ea)
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i];
+              const g = d[i + 1];
+              const b = d[i + 2];
+
+              // Luminance avec léger contraste pour faire ressortir les visages
+              let lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              lum = (lum - 128) * 1.1 + 128;
+              const t = Math.max(0, Math.min(1, lum / 255));
+
+              // Duotone Rouge DA :
+              // Ombres : Bordeaux très sombre (#2b0206 -> 43, 2, 6)
+              // Tons moyens : Rouge Bordeaux Casino (#9e0b16 -> 158, 11, 22)
+              // Hautes lumières : Crème rosé chaud (#fff6ea -> 251, 245, 236)
+              let dr, dg, db;
+              if (t < 0.52) {
+                const u = t / 0.52;
+                dr = 43 + u * (162 - 43);
+                dg = 2 + u * (14 - 2);
+                db = 6 + u * (24 - 6);
+              } else {
+                const u = (t - 0.52) / 0.48;
+                dr = 162 + u * (251 - 162);
+                dg = 14 + u * (242 - 14);
+                db = 24 + u * (232 - 24);
+              }
+
+              // Mélange 85% Duotone Rouge DA + 15% couleur d'origine pour un rendu velours naturel
+              d[i] = Math.min(255, dr * 0.85 + r * 0.15);
+              d[i + 1] = Math.min(255, dg * 0.85 + g * 0.15);
+              d[i + 2] = Math.min(255, db * 0.85 + b * 0.15);
+            }
+          }
+
+          offCtx.putImageData(imgData, 0, 0);
+
+          // Vignettage velours bordeaux sur le mode Rouge Vegas
+          if (filterMode === 'red') {
+            const vig = offCtx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, w * 0.78);
+            vig.addColorStop(0, 'rgba(236, 42, 116, 0)');
+            vig.addColorStop(1, 'rgba(200, 29, 94, 0.36)');
+            offCtx.fillStyle = vig;
+            offCtx.fillRect(0, 0, w, h);
+          }
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, radius);
+        ctx.clip();
+        ctx.drawImage(offCanvas, x, y, w, h);
+        ctx.restore();
+      }
+
+      // Dessine un jeton de casino directement sur le Canvas 2D
+      function drawCanvasPokerChip(ctx, cx, cy, r, centerText) {
+        ctx.save();
+        const burgundy = '#ec2a74';
+        const cream = '#fff6ea';
+
+        // Disque extérieur bordeaux
+        ctx.fillStyle = burgundy;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 8 encoches blanches autour
+        ctx.strokeStyle = cream;
+        ctx.lineWidth = r * 0.24;
+        const innerTrackR = r * 0.82;
+        for (let i = 0; i < 8; i++) {
+          const a1 = (i * Math.PI) / 4 - 0.16;
+          const a2 = (i * Math.PI) / 4 + 0.16;
+          ctx.beginPath();
+          ctx.arc(cx, cy, innerTrackR, a1, a2);
+          ctx.stroke();
+        }
+
+        // Petits points crème entre les encoches
+        ctx.fillStyle = cream;
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 + Math.PI / 8;
+          const px = cx + Math.cos(a) * (r * 0.8);
+          const py = cy + Math.sin(a) * (r * 0.8);
+          ctx.beginPath();
+          ctx.arc(px, py, r * 0.045, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Disque central crème
+        ctx.fillStyle = cream;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cercle pointillé bordeaux
+        ctx.strokeStyle = burgundy;
+        ctx.lineWidth = r * 0.04;
+        ctx.setLineDash([r * 0.18, r * 0.11]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Texte central ("20")
+        if (centerText) {
+          ctx.fillStyle = burgundy;
+          ctx.font = `600 ${Math.round(r * 0.55)}px "Playfair Display", Georgia, serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(centerText, cx, cy + 2);
+        }
+        ctx.restore();
+      }
+
+      // Dessine une paire de dés sur le bas-droite du Canvas 2D
+      function drawCanvasDicePair(ctx, x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        const burgundy = '#ec2a74';
+        const cream = '#fff6ea';
+
+        function drawSingleDie(dx, dy) {
+          ctx.save();
+          ctx.translate(dx, dy);
+          ctx.fillStyle = burgundy;
+          ctx.strokeStyle = cream;
+          ctx.lineWidth = 2.2;
+          ctx.lineJoin = 'round';
+
+          ctx.beginPath();
+          ctx.moveTo(36, 4);
+          ctx.lineTo(68, 18);
+          ctx.lineTo(68, 54);
+          ctx.lineTo(36, 68);
+          ctx.lineTo(4, 54);
+          ctx.lineTo(4, 18);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(4, 18);
+          ctx.lineTo(36, 32);
+          ctx.lineTo(68, 18);
+          ctx.moveTo(36, 32);
+          ctx.lineTo(36, 68);
+          ctx.stroke();
+
+          // Pips
+          ctx.fillStyle = cream;
+          const pips = [
+            [36, 18], [22, 18], [50, 18],
+            [16, 34], [25, 49],
+            [46, 35], [52, 44], [58, 53]
+          ];
+          pips.forEach(([px, py]) => {
+            ctx.beginPath();
+            ctx.arc(px, py, 2.7, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        drawSingleDie(42, 0);
+        drawSingleDie(0, 30);
+        ctx.restore();
+      }
+
+      // Cadre de la strip Lou-anne (682x1024) :
+      // filet fin rose, 4 emplacements, médaillon central 20, étoiles et date 19.11.2026
+      const STRIP_TITLE_1 = 'LOU-ANNE';
+      const STRIP_TITLE_2 = 'LE STRAT';
+      const STRIP_SCRIPT = 'Birthday';
+      const STRIP_BOTTOM = '19.11.2026';
+      const STRIP_MEDALLION = '20';
+      const STRIP_INITIAL = 'L';
+      const STRIP_PINK = '#ec2a74';
+      const STRIP_BURGUNDY = '#ec2a74';
+      const STRIP_CREAM = '#fff6ea';
+      let cachedFrameOverlayImg = null;
+      let frameOverlayPromise = null;
+
+      function drawCanvasStar(ctx, cx, cy, size, color) {
+        const s = size / 40;
+        ctx.save();
+        ctx.translate(cx - size / 2, cy - size / 2);
+        ctx.scale(s, s);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(20, 0);
+        ctx.bezierCurveTo(22, 14, 26, 18, 40, 20);
+        ctx.bezierCurveTo(26, 22, 22, 26, 20, 40);
+        ctx.bezierCurveTo(18, 26, 14, 22, 0, 20);
+        ctx.bezierCurveTo(14, 18, 18, 14, 20, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawHeart(ctx, cx, cy, size, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        const w = size, h = size;
+        ctx.moveTo(cx, cy + h * 0.35);
+        ctx.bezierCurveTo(cx - w * 0.6, cy - h * 0.1, cx - w * 0.35, cy - h * 0.55, cx, cy - h * 0.2);
+        ctx.bezierCurveTo(cx + w * 0.35, cy - h * 0.55, cx + w * 0.6, cy - h * 0.1, cx, cy + h * 0.35);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawCornerMark(ctx, x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = STRIP_BURGUNDY;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = '400 40px "Playfair Display", Georgia, serif';
+        ctx.fillText(STRIP_INITIAL, 0, 0);
+        drawHeart(ctx, 0, 22, 26, STRIP_BURGUNDY);
+        ctx.restore();
+      }
+
+      async function buildStripFrame() {
+        if (document.fonts) {
+          try {
+            await Promise.race([
+              Promise.all([
+                document.fonts.load('400 40px "Libertinus Serif Display"'),
+                document.fonts.load('40px "Imperial Script"'),
+                document.fonts.load('500 30px "Alumni Sans SC"')
+              ]),
+              wait(2000)
+            ]);
+          } catch (e) {}
+        }
+        // Maquette Figma 1200x1800 ramenée à 682x1024
+        const k = 682 / 1200;
+        const fw = 682;
+        const fh = 1024;
+        const c = document.createElement('canvas');
+        c.width = fw;
+        c.height = fh;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = STRIP_CREAM;
+        ctx.fillRect(0, 0, fw, fh);
+
+        // Filet rose fin
+        ctx.strokeStyle = 'rgba(236, 42, 116, 0.6)';
+        ctx.lineWidth = 1.5 * k;
+        ctx.beginPath();
+        ctx.roundRect(58 * k, 58 * k, 1084 * k, 1684 * k, 18 * k);
+        ctx.stroke();
+
+        // 4 emplacements découpés en transparence + contour rose
+        const slotBoxes = [
+          { x: 120, y: 305 }, { x: 608, y: 305 }, { x: 120, y: 911 }, { x: 608, y: 911 }
+        ].map((b) => ({ x: b.x * k, y: b.y * k, w: 472 * k, h: 584 * k, r: 26 * k }));
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        slotBoxes.forEach((b) => { ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, b.r); ctx.fill(); });
+        ctx.restore();
+        ctx.strokeStyle = STRIP_PINK;
+        ctx.lineWidth = 6 * k;
+        slotBoxes.forEach((b) => { ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, b.r); ctx.stroke(); });
+
+        // Médaillon central « 20 »
+        ctx.fillStyle = STRIP_CREAM;
+        ctx.beginPath();
+        ctx.arc(600 * k, 900 * k, 95 * k, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = STRIP_PINK;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `400 ${Math.round(58 * k)}px "Libertinus Serif Display", Georgia, serif`;
+        ctx.fillText(STRIP_MEDALLION, 600 * k, 902 * k);
+
+        // Date en script
+        ctx.font = `${Math.round(112 * k)}px "Imperial Script", cursive`;
+        ctx.fillText(STRIP_BOTTOM, 597 * k, 1622 * k);
+
+        // Étoiles
+        [[160, 1600, 56], [250, 1690, 30], [1050, 1380, 32]]
+          .forEach(([x, y, size]) => drawCanvasStar(ctx, x * k, y * k, size * k, STRIP_PINK));
+
+        return c;
+      }
+
+      function getFrameOverlayImage() {
+        if (cachedFrameOverlayImg) return Promise.resolve(cachedFrameOverlayImg);
+        if (!frameOverlayPromise) {
+          frameOverlayPromise = buildStripFrame()
+            .then((c) => { cachedFrameOverlayImg = c; return c; })
+            .catch(() => { frameOverlayPromise = null; return null; });
+        }
+        return frameOverlayPromise;
+      }
+      // Précharge le cadre dès le démarrage
+      getFrameOverlayImage();
+
+      async function renderCollage(options = { isFilterChange: false }) {
+        if (document.fonts && document.fonts.ready) {
+          try { await document.fonts.ready; } catch (e) {}
+        }
+
+        // Résolution haute définition 1364x2048 (exactement 2x la maquette 682x1024, ratio 2:3 pour 10x15 cm)
+        const W = 1364;
+        const H = 2048;
+        collageCanvas.width = W;
+        collageCanvas.height = H;
+        const ctx = collageCanvas.getContext('2d');
+
+        const cream = '#fff6ea';
+        const slotEmpty = '#fcdde8';
+        const burgundy = '#ec2a74';
+
+        // 1. Fond Crème exact du cadre
+        ctx.fillStyle = cream;
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. Coordonnées exactes au pixel près des 4 emplacements photos dans le nouveau cadre (échelle x2)
+        const slots = [
+          { x: 69 * 2, y: 175 * 2, w: 267 * 2, h: 330 * 2, r: 13 * 2 },
+          { x: 347 * 2, y: 175 * 2, w: 266 * 2, h: 330 * 2, r: 13 * 2 },
+          { x: 69 * 2, y: 519 * 2, w: 267 * 2, h: 330 * 2, r: 13 * 2 },
+          { x: 347 * 2, y: 519 * 2, w: 266 * 2, h: 330 * 2, r: 13 * 2 }
+        ];
+
+        for (let i = 0; i < 4; i++) {
+          const s = slots[i];
+          ctx.fillStyle = slotEmpty;
+          ctx.beginPath();
+          ctx.roundRect(s.x, s.y, s.w, s.h, s.r);
+          ctx.fill();
+
+          if (state.photos[i]) {
+            drawImageCoverRounded(ctx, state.photos[i], s.x, s.y, s.w, s.h, s.r, state.photoFilter);
+          } else {
+            ctx.fillStyle = '#ec2a74';
+            ctx.font = '500 25px "Alumni Sans SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`PHOTO ${i + 1}`, s.x + s.w / 2, s.y + s.h / 2);
+          }
+        }
+
+        // 3. Superposition par-dessus du cadre (filet rose, médaillon 20 central, étoiles et 19.11.2026)
+        const frameImg = await getFrameOverlayImage();
+        if (frameImg) {
+          ctx.drawImage(frameImg, 0, 0, W, H);
+        }
+
+        // Met à jour l'image destinée à l'imprimante Canon Selphy
+        const finalDataUrl = collageCanvas.toDataURL('image/jpeg', 0.95);
+        printImage.src = finalDataUrl;
+
+        // Si c'est la création initiale de la Strip, l'enregistre automatiquement sur Google Drive
+        if (!options.isFilterChange) {
+          await autoSaveStripForDrive(finalDataUrl);
+        } else if (currentStripRecordId) {
+          // Si l'invité change de filtre (Classique / N&B / Rouge Vegas), met à jour la Strip et les 4 photos
+          const fileStamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+          const individualPhotos = exportIndividualPhotosBase64(`${fileStamp}-${state.photoFilter}`, state.photoFilter);
+          await updateRecordFields(currentStripRecordId, {
+            dataUrl: finalDataUrl,
+            fileName: `Strip-Lou-anne-${fileStamp}-${state.photoFilter}.jpg`,
+            individualPhotos
+          });
+        }
+
+        // Génère en tâche de fond la vidéo animée des 4 photos avec le filtre actif (Classique / N&B / Rouge Vegas)
+        generateFourPhotosVideo(state.photoFilter).then(async (videoInfo) => {
+          if (videoInfo && currentStripRecordId) {
+            const updatedRec = await updateRecordFields(currentStripRecordId, {
+              videoDataUrl: videoInfo.dataUrl,
+              videoMimeType: videoInfo.mimeType,
+              videoFileName: videoInfo.fileName
+            });
+            // Si la vidéo vient d'être prête et que le mail ou le Drive doit la recevoir, synchronise
+            if (updatedRec && !updatedRec.videoDriveSaved) {
+              await syncRecordWithGoogle(updatedRec, { saveDrive: true, sendMail: false });
+            }
+          }
+        });
+      }
+
+      // =========================================================================
+      // GÉNÉRATION DE LA VIDÉO DES 4 PHOTOS (CADRE LOU-ANNE LE STRAT)
+      // =========================================================================
+      let videoGenerationToken = 0;
+
+      function blobToDataURL(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function generateFourPhotosVideo(filterMode = 'classic') {
+        const validPhotos = state.photos.filter(Boolean);
+        if (validPhotos.length === 0) return null;
+
+        const myToken = ++videoGenerationToken;
+        const btnVideo = document.getElementById('btn-download-video');
+        if (btnVideo) {
+          btnVideo.textContent = '🎬 CRÉATION VIDÉO...';
+        }
+
+        try {
+          const frameImg = await getFrameOverlayImage();
+          const VW = 682;
+          const VH = 1024;
+          const vCanvas = document.createElement('canvas');
+          vCanvas.width = VW;
+          vCanvas.height = VH;
+          const vCtx = vCanvas.getContext('2d');
+
+          const cream = '#fff6ea';
+          const burgundy = '#ec2a74';
+          const suits = ['♠ POSE 1', '♥ POSE 2', '♦ POSE 3', '♣ POSE 4'];
+
+          // Pré-rendu des 4 frames avec le cadre (médaillon 20, étoiles, 19.11.2026 en bas)
+          const preRenderedFrames = validPhotos.map((img, idx) => {
+            const fCanvas = document.createElement('canvas');
+            fCanvas.width = VW;
+            fCanvas.height = VH;
+            const ctx = fCanvas.getContext('2d');
+
+            // Fond crème
+            ctx.fillStyle = cream;
+            ctx.fillRect(0, 0, VW, VH);
+
+            // Dessine l'intégralité du cadre en arrière-plan pour récupérer le filet, les étoiles et la date (19.11.2026)
+            if (frameImg) {
+              ctx.drawImage(frameImg, 0, 0, VW, VH);
+              // Efface uniquement la zone centrale des 4 grilles pour y afficher chaque photo en grand format
+              ctx.fillStyle = cream;
+              ctx.fillRect(66, 172, 550, 680);
+            }
+
+            // Grande photo centrale avec le filtre actif (Classique / Noir & Blanc / Rouge Vegas)
+            const photoX = 69;
+            const photoY = 175;
+            const photoW = 544;
+            const photoH = 674;
+            const radius = 14;
+
+            drawImageCoverRounded(ctx, img, photoX, photoY, photoW, photoH, radius, filterMode);
+
+            ctx.strokeStyle = burgundy;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.roundRect(photoX, photoY, photoW, photoH, radius);
+            ctx.stroke();
+
+            // Petit badge Pose discret en haut à droite de la photo
+            ctx.save();
+            ctx.fillStyle = burgundy;
+            ctx.beginPath();
+            ctx.roundRect(photoX + photoW - 126, photoY + 16, 110, 34, 17);
+            ctx.fill();
+            ctx.fillStyle = cream;
+            ctx.font = '500 18px "Alumni Sans SC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(suits[idx] || `POSE ${idx + 1}`, photoX + photoW - 71, photoY + 33);
+            ctx.restore();
+
+            return fCanvas;
+          });
+
+          if (typeof vCanvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+            if (btnVideo) btnVideo.textContent = '🎬 TÉLÉCHARGER LA VIDÉO';
+            return null;
+          }
+
+          // Choix du format vidéo le plus compatible (MP4 en priorité pour iPhone/Android, sinon WebM)
+          const mimeCandidates = [
+            'video/mp4;codecs=avc1.42E01E',
+            'video/mp4',
+            'video/webm;codecs=vp9',
+            'video/webm;codecs=vp8',
+            'video/webm'
+          ];
+          let chosenMime = '';
+          for (const m of mimeCandidates) {
+            if (MediaRecorder.isTypeSupported(m)) {
+              chosenMime = m;
+              break;
+            }
+          }
+
+          const stream = vCanvas.captureStream(30);
+          const recorder = chosenMime
+            ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
+            : new MediaRecorder(stream);
+
+          const chunks = [];
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          const recordingDone = new Promise((resolve) => {
+            recorder.onstop = () => resolve();
+          });
+
+          // Dessine la 1re image avant de lancer l'enregistrement
+          vCtx.drawImage(preRenderedFrames[0], 0, 0);
+          recorder.start();
+
+          // Séquence Boomerang : 2 boucles des 4 photos (8 poses de 360 ms ≈ 2,9 secondes)
+          const sequence = [0, 1, 2, 3, 0, 1, 2, 3];
+          for (const frameIdx of sequence) {
+            if (myToken !== videoGenerationToken) {
+              if (recorder.state !== 'inactive') recorder.stop();
+              return null;
+            }
+            const frame = preRenderedFrames[frameIdx % preRenderedFrames.length];
+            // Redessine régulièrement pendant 360 ms pour alimenter le flux 30 FPS
+            for (let step = 0; step < 6; step++) {
+              vCtx.drawImage(frame, 0, 0);
+              await wait(60);
+            }
+          }
+
+          if (recorder.state !== 'inactive') {
+            recorder.stop();
+          }
+          await recordingDone;
+          stream.getTracks().forEach((t) => t.stop());
+
+          if (myToken !== videoGenerationToken) return null;
+
+          const finalMime = recorder.mimeType || chosenMime || 'video/webm';
+          const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
+          const videoBlob = new Blob(chunks, { type: finalMime });
+          const videoDataUrl = await blobToDataURL(videoBlob);
+          const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+
+          const videoInfo = {
+            blob: videoBlob,
+            dataUrl: videoDataUrl,
+            mimeType: finalMime.split(';')[0],
+            ext,
+            fileName: `Video-Lou-anne-${ts}.${ext}`
+          };
+
+          state.currentVideo = videoInfo;
+          if (btnVideo) {
+            btnVideo.textContent = '🎬 TÉLÉCHARGER LA VIDÉO';
+          }
+          return videoInfo;
+        } catch (err) {
+          console.warn('Erreur génération vidéo:', err);
+          if (btnVideo) {
+            btnVideo.textContent = '🎬 TÉLÉCHARGER LA VIDÉO';
+          }
+          return null;
+        }
+      }
+
+      // Changement de filtre (Classique / Noir & Blanc / Rouge Vegas DA)
+      document.querySelectorAll('.filter-pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.filter-pill-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.photoFilter = btn.dataset.filter;
+          renderCollage({ isFilterChange: true });
+        });
+      });
+
+      // Actions de l'écran 4
+      document.getElementById('btn-download').addEventListener('click', () => {
+        const link = document.createElement('a');
+        const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        link.download = `Photobooth-Lou-anne-${ts}.jpg`;
+        link.href = collageCanvas.toDataURL('image/jpeg', 0.95);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Strip téléchargée sur la tablette !');
+      });
+
+      document.getElementById('btn-download-video').addEventListener('click', async () => {
+        let videoInfo = state.currentVideo;
+        if (!videoInfo) {
+          showToast('Création de la vidéo des 4 photos en cours...');
+          videoInfo = await generateFourPhotosVideo(state.photoFilter);
+        }
+        if (!videoInfo || !videoInfo.dataUrl) {
+          showToast('Impossible de générer la vidéo sur cet appareil.');
+          return;
+        }
+        const link = document.createElement('a');
+        link.download = videoInfo.fileName;
+        link.href = videoInfo.dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Vidéo des 4 photos téléchargée !');
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        stopCameraStream();
+        state.photos = [null, null, null, null];
+        state.photoFilter = 'classic';
+        state.currentVideo = null;
+        document.querySelectorAll('.filter-pill-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.filter === 'classic');
+        });
+        switchScreen('home');
+      });
+
+      // =========================================================================
+      // SAUVEGARDE AUTOMATIQUE GOOGLE DRIVE (TOUTES LES STRIPS) + ENVOI D'E-MAILS
+      // =========================================================================
+      const guestEmailInput = document.getElementById('guest-email-input');
+      const queueCountEl = document.getElementById('queue-count');
+      const modalQueue = document.getElementById('modal-queue');
+      const queueListContainer = document.getElementById('queue-list-container');
+      const webhookUrlInput = document.getElementById('webhook-url-input');
+
+      let currentStripRecordId = null;
+
+      if (DEFAULT_GOOGLE_SCRIPT_URL && !localStorage.getItem(WEBHOOK_STORAGE_KEY)) {
+        localStorage.setItem(WEBHOOK_STORAGE_KEY, DEFAULT_GOOGLE_SCRIPT_URL);
+      }
+      webhookUrlInput.value = localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_GOOGLE_SCRIPT_URL;
+      webhookUrlInput.addEventListener('change', () => {
+        localStorage.setItem(WEBHOOK_STORAGE_KEY, webhookUrlInput.value.trim());
+        showToast('URL Google Script (Drive + Mail) enregistrée !');
+      });
+
+      // Raccourcis de domaines (@gmail.com, etc.)
+      document.querySelectorAll('.quick-domain-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const domain = btn.dataset.domain;
+          let val = guestEmailInput.value.trim();
+          if (val.includes('@')) val = val.split('@')[0];
+          guestEmailInput.value = val + domain;
+          guestEmailInput.focus();
+        });
+      });
+
+      function openEmailDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open('LouannePhotoboothDB', 2);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('emails')) {
+              db.createObjectStore('emails', { keyPath: 'id', autoIncrement: true });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      // Exporte les 4 photos individuelles (avec le filtre actif) pour les sauvegarder aussi dans le dossier Google Drive
+      function exportIndividualPhotosBase64(fileStamp, filterMode = 'classic') {
+        const list = [];
+        state.photos.forEach((img, idx) => {
+          if (!img) return;
+          const c = document.createElement('canvas');
+          const targetW = 1000;
+          const ratio = img.height / img.width || 0.75;
+          const targetH = Math.round(targetW * ratio);
+          c.width = targetW;
+          c.height = targetH;
+          const ctx = c.getContext('2d');
+          drawImageCoverRounded(ctx, img, 0, 0, targetW, targetH, 0, filterMode);
+          list.push({
+            fileName: `Photo-${idx + 1}-Lou-anne-${fileStamp}.jpg`,
+            base64: c.toDataURL('image/jpeg', 0.84)
+          });
+        });
+        return list;
+      }
+
+      async function createStripRecord(dataUrl) {
+        const db = await openEmailDB();
+        const now = new Date();
+        const fileStamp = now.toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        const individualPhotos = exportIndividualPhotosBase64(fileStamp, state.photoFilter);
+
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('emails', 'readwrite');
+          const store = tx.objectStore('emails');
+          const record = {
+            email: '',
+            dataUrl,
+            fileName: `Strip-Lou-anne-${fileStamp}.jpg`,
+            individualPhotos,
+            videoDataUrl: state.currentVideo ? state.currentVideo.dataUrl : '',
+            videoMimeType: state.currentVideo ? state.currentVideo.mimeType : '',
+            videoFileName: state.currentVideo ? state.currentVideo.fileName : `Video-Lou-anne-${fileStamp}.webm`,
+            driveSaved: false,
+            videoDriveSaved: false,
+            emailSent: false,
+            status: 'pending',
+            createdAt: now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+          };
+          const req = store.add(record);
+          req.onsuccess = () => resolve({ ...record, id: req.result });
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function updateRecordFields(id, updates) {
+        const db = await openEmailDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('emails', 'readwrite');
+          const store = tx.objectStore('emails');
+          const getReq = store.get(id);
+          getReq.onsuccess = () => {
+            const data = getReq.result;
+            if (data) {
+              Object.assign(data, updates);
+              // Une ligne est totalement synchronisée quand elle est sur Drive ET que le mail (s'il y en a un) est envoyé
+              const mailDone = !data.email || data.emailSent;
+              data.status = data.driveSaved && mailDone ? 'sent' : 'pending';
+              store.put(data);
+              resolve(data);
+            } else {
+              resolve(null);
+            }
+          };
+          getReq.onerror = () => reject(getReq.error);
+        });
+      }
+
+      async function getAllEmailRecords() {
+        try {
+          const db = await openEmailDB();
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction('emails', 'readonly');
+            const store = tx.objectStore('emails');
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function clearAllEmailRecords() {
+        try {
+          const db = await openEmailDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('emails', 'readwrite');
+            const store = tx.objectStore('emails');
+            const req = store.clear();
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+          });
+          currentStripRecordId = null;
+          state.photos = [null, null, null, null];
+          state.currentVideo = null;
+          await refreshQueueBadge();
+        } catch (e) {}
+      }
+
+      async function refreshQueueBadge() {
+        const records = await getAllEmailRecords();
+        const pending = records.filter((r) => r.status !== 'sent').length;
+        queueCountEl.textContent = pending || records.length;
+      }
+
+      // Remise à zéro initiale demandée pour effacer toutes les anciennes photos de test
+      const INITIAL_RESET_KEY = 'louanne_clean_reset_v1';
+      if (!localStorage.getItem(INITIAL_RESET_KEY)) {
+        clearAllEmailRecords().then(() => {
+          localStorage.setItem(INITIAL_RESET_KEY, 'done');
+        });
+      } else {
+        refreshQueueBadge();
+      }
+
+      // Template d'e-mail HTML dans la DA rose vif (#ec2a74) & crème (#fff6ea) de Lou-anne Le Strat
+      function buildEmailHtml(hasVideo) {
+        const driveUrl = `https://drive.google.com/drive/folders/${GOOGLE_DRIVE_FOLDER_ID}`;
+        const attachmentLine = hasVideo
+          ? 'Tu trouveras en pièce jointe <strong>ta strip photo</strong> ainsi que <strong>ta vidéo souvenir</strong>.'
+          : 'Tu trouveras en pièce jointe <strong>ta strip photo</strong> en haute définition.';
+        return `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:24px 12px;background-color:#fcdde8;font-family:Georgia,'Times New Roman',serif;color:#ec2a74;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#fff6ea;border:2px solid #ec2a74;border-radius:18px;">
+    <tr>
+      <td style="padding:10px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #f08cb3;border-radius:12px;">
+          <tr>
+            <td align="center" style="padding:36px 28px 20px 28px;">
+              <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#ec2a74;margin-bottom:10px;">✦ PHOTOBOOTH DES 20 ANS ✦</div>
+              <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:400;letter-spacing:2px;text-transform:uppercase;color:#ec2a74;line-height:1.1;">LOU-ANNE LE STRAT</h1>
+              <div style="margin-top:8px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:24px;color:#c81d5e;">Merci d'être venue !</div>
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px auto 0 auto;">
+                <tr>
+                  <td align="center" style="width:46px;height:46px;border-radius:50%;border:1.5px solid #ec2a74;font-family:Georgia,'Times New Roman',serif;font-size:19px;color:#ec2a74;">20</td>
+                </tr>
+              </table>
+              <div style="margin-top:14px;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:#c81d5e;">19.11.2026 &nbsp;·&nbsp; FERME DE KERPRAT</div>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:8px 28px 24px 28px;">
+              <p style="margin:0 0 18px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#7a1840;">
+                Merci d'être venue fêter les <strong>20 ans de Lou-anne</strong> à la Ferme de Kerprat !<br/>
+                ${attachmentLine}
+              </p>
+              <img src="cid:stripPhoto" alt="Strip Photobooth Lou-anne Le Strat" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto 22px auto;border:2px solid #ec2a74;border-radius:14px;box-shadow:8px 8px 0 #ec2a74;" />
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                <tr>
+                  <td align="center" bgcolor="#ec2a74" style="border-radius:999px;">
+                    <a href="${driveUrl}" target="_blank" style="display:inline-block;padding:12px 28px;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#fff6ea;text-decoration:none;">VOIR L'ALBUM PHOTOS</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:16px 24px 26px 24px;border-top:1px solid #f5a3c3;">
+              <div style="font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:16px;color:#ec2a74;">✦ Souvenir des 20 ans de Lou-anne Le Strat — 19.11.2026 ✦</div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+      }
+
+      function buildEmailText(hasVideo) {
+        const driveUrl = `https://drive.google.com/drive/folders/${GOOGLE_DRIVE_FOLDER_ID}`;
+        return [
+          'PHOTOBOOTH DES 20 ANS — LOU-ANNE LE STRAT',
+          '19.11.2026 · Ferme de Kerprat',
+          '',
+          "Merci d'être venue fêter les 20 ans de Lou-anne !",
+          hasVideo
+            ? 'Tu trouveras ta strip photo et ta vidéo souvenir en pièces jointes de cet e-mail.'
+            : 'Tu trouveras ta strip photo en pièce jointe de cet e-mail.',
+          '',
+          `Album photos : ${driveUrl}`
+        ].join('\n');
+      }
+
+      // Appelle Google Apps Script pour enregistrer dans Google Drive et/ou envoyer par e-mail (Strip + Vidéo des 4 photos)
+      async function syncRecordWithGoogle(record, options = { saveDrive: true, sendMail: false, force: false }) {
+        const webhookUrl = (
+          webhookUrlInput.value ||
+          localStorage.getItem(WEBHOOK_STORAGE_KEY) ||
+          DEFAULT_GOOGLE_SCRIPT_URL ||
+          ''
+        ).trim();
+        if (!webhookUrl || !navigator.onLine) return false;
+
+        const hasVideo = Boolean(record.videoDataUrl);
+        const needPhotoDrive = options.saveDrive && (options.force || !record.driveSaved);
+        const needVideoDrive = options.saveDrive && hasVideo && (options.force || !record.videoDriveSaved);
+        const needDrive = needPhotoDrive || needVideoDrive;
+        const needMail = options.sendMail && Boolean(record.email) && (options.force || !record.emailSent);
+        if (!needDrive && !needMail) return true;
+
+        const payload = JSON.stringify({
+          folderId: GOOGLE_DRIVE_FOLDER_ID,
+          folderName: 'Photobooth - Lou-anne Le Strat',
+          saveToDrive: needPhotoDrive,
+          saveVideoToDrive: needVideoDrive,
+          sendEmail: needMail,
+          fileName: record.fileName || `Strip-Lou-anne-${record.id}.jpg`,
+          videoFileName: record.videoFileName || `Video-Lou-anne-${record.id}.webm`,
+          videoMimeType: record.videoMimeType || 'video/webm',
+          email: needMail ? record.email : '',
+          senderName: 'Photobooth — Lou-anne Le Strat',
+          subject: '✦ Tes souvenirs du photobooth — 20 ans de Lou-anne !',
+          htmlBody: needMail ? buildEmailHtml(hasVideo) : '',
+          textBody: needMail ? buildEmailText(hasVideo) : '',
+          imageBase64: record.dataUrl || '',
+          individualPhotos: needPhotoDrive ? (record.individualPhotos || []) : [],
+          videoBase64: (needVideoDrive || needMail) ? (record.videoDataUrl || '') : ''
+        });
+
+        try {
+          const res = await fetch(webhookUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payload
+          });
+
+          let data = null;
+          try {
+            data = await res.json();
+          } catch (e) {}
+
+          if (data && data.ok === false) {
+            console.error('Erreur Google Apps Script :', data.error);
+            showToast('Erreur Script Google : ' + data.error, 6000);
+            return false;
+          }
+          const hasDriveError = Boolean(data && data.driveError);
+          if (hasDriveError) {
+            console.error('Erreur Google Drive :', data.driveError);
+            showToast('Erreur Drive : ' + data.driveError, 6000);
+          }
+
+          const updates = {};
+          if (needPhotoDrive && !hasDriveError) updates.driveSaved = true;
+          if (needVideoDrive && !hasDriveError) updates.videoDriveSaved = true;
+          if (needMail) updates.emailSent = true;
+          await updateRecordFields(record.id, updates);
+          await refreshQueueBadge();
+          return !hasDriveError || needMail;
+        } catch (err) {
+          // Repli en mode no-cors si le navigateur bloque la lecture de la redirection Google
+          try {
+            await fetch(webhookUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: payload
+            });
+            const updates = {};
+            if (needPhotoDrive) updates.driveSaved = true;
+            if (needVideoDrive) updates.videoDriveSaved = true;
+            if (needMail) updates.emailSent = true;
+            await updateRecordFields(record.id, updates);
+            await refreshQueueBadge();
+            return true;
+          } catch (err2) {
+            return false;
+          }
+        }
+      }
+
+      // Déclenché automatiquement dès qu'une Strip de 4 photos est générée (Caméra ou Import)
+      async function autoSaveStripForDrive(dataUrl) {
+        try {
+          const rec = await createStripRecord(dataUrl);
+          currentStripRecordId = rec.id;
+          await refreshQueueBadge();
+          // Envoie en arrière-plan dans Google Drive sans bloquer l'affichage de l'écran de prévisualisation
+          syncRecordWithGoogle(rec, { saveDrive: true, sendMail: false }).catch((err) => {
+            console.warn('Erreur synchro Drive arrière-plan:', err);
+          });
+        } catch (e) {
+          console.warn('Erreur sauvegarde locale Strip:', e);
+        }
+      }
+
+      // Dès que le Wi-Fi Internet revient sur la tablette (ou au démarrage), synchronise automatiquement vers Google Drive
+      async function syncAllPendingRecords() {
+        const lastSyncedUrlKey = 'louanne_last_synced_script_url_v1';
+        const currentUrl = (webhookUrlInput.value || DEFAULT_GOOGLE_SCRIPT_URL || '').trim();
+        const urlChanged = currentUrl && localStorage.getItem(lastSyncedUrlKey) !== currentUrl;
+
+        const records = await getAllEmailRecords();
+        const list = urlChanged ? records : records.filter((r) => r.status !== 'sent');
+        for (const rec of list) {
+          await syncRecordWithGoogle(rec, {
+            saveDrive: true,
+            sendMail: Boolean(rec.email),
+            force: urlChanged
+          });
+        }
+        if (currentUrl && list.length > 0) {
+          localStorage.setItem(lastSyncedUrlKey, currentUrl);
+        }
+      }
+
+      window.addEventListener('online', syncAllPendingRecords);
+      if (localStorage.getItem(INITIAL_RESET_KEY)) {
+        syncAllPendingRecords();
+      }
+
+      document.getElementById('btn-confirm-email').addEventListener('click', async () => {
+        const email = guestEmailInput.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showToast('Veuillez entrer une adresse e-mail valide.');
+          guestEmailInput.focus();
+          return;
+        }
+
+        const btn = document.getElementById('btn-confirm-email');
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        try {
+          // S'assure que la vidéo des 4 photos est prête pour être jointe au mail avec la Strip
+          let videoInfo = state.currentVideo;
+          if (!videoInfo) {
+            videoInfo = await generateFourPhotosVideo(state.photoFilter);
+          }
+
+          const extraVideoFields = videoInfo
+            ? {
+                videoDataUrl: videoInfo.dataUrl,
+                videoMimeType: videoInfo.mimeType,
+                videoFileName: videoInfo.fileName
+              }
+            : {};
+
+          let record = null;
+          if (currentStripRecordId) {
+            record = await updateRecordFields(currentStripRecordId, {
+              email,
+              emailSent: false,
+              ...extraVideoFields
+            });
+          }
+          if (!record) {
+            const dataUrl = collageCanvas.toDataURL('image/jpeg', 0.92);
+            record = await createStripRecord(dataUrl);
+            currentStripRecordId = record.id;
+            record = await updateRecordFields(record.id, {
+              email,
+              emailSent: false,
+              ...extraVideoFields
+            });
+          }
+          await refreshQueueBadge();
+
+          const sentAuto = await syncRecordWithGoogle(record, { saveDrive: true, sendMail: true, force: true });
+          guestEmailInput.value = '';
+
+          if (sentAuto) {
+            showToast(`Strip + Vidéo envoyées à ${email} & sauvegardées sur Drive !`);
+          } else {
+            showToast(`E-mail ${email} enregistré (Strip + Vidéo seront envoyées dès le retour du Wi-Fi) !`);
+          }
+        } catch (e) {
+          showToast('Erreur lors de la sauvegarde.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'ENVOYER';
+        }
+      });
+
+      async function renderQueueList() {
+        const records = await getAllEmailRecords();
+        await refreshQueueBadge();
+
+        if (records.length === 0) {
+          queueListContainer.innerHTML = `
+            <div style="text-align: center; padding: 20px; opacity: 0.65;">
+              AUCUNE STRIP ENREGISTRÉE POUR LE MOMENT.
+            </div>
+          `;
+          return;
+        }
+
+        queueListContainer.innerHTML = records
+          .slice()
+          .reverse()
+          .map((r) => {
+            const driveLabel = r.driveSaved ? '📁 DRIVE ✓' : '⏳ DRIVE EN ATTENTE';
+            const videoLabel = r.videoDataUrl ? ' · 🎬 VIDÉO ✓' : '';
+            const mailLabel = r.email
+              ? (r.emailSent ? ' · ✉️ MAIL ✓' : ' · ⏳ MAIL EN ATTENTE')
+              : ' · SANS E-MAIL';
+            return `
+              <div class="queue-item">
+                <img src="${r.dataUrl}" alt="Strip" />
+                <div class="queue-info">
+                  <div class="queue-email">${r.email || r.fileName || `Strip #${r.id}`}</div>
+                  <div class="queue-meta">${r.createdAt} · ${driveLabel}${videoLabel}${mailLabel}</div>
+                </div>
+                <button class="pill-outline-sm btn-row-send" data-id="${r.id}">SYNC</button>
+              </div>
+            `;
+          })
+          .join('');
+
+        queueListContainer.querySelectorAll('.btn-row-send').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = Number(btn.dataset.id);
+            const rec = records.find((item) => item.id === id);
+            if (!rec) return;
+
+            btn.textContent = '...';
+            const ok = await syncRecordWithGoogle(rec, { saveDrive: true, sendMail: Boolean(rec.email), force: true });
+            btn.textContent = 'SYNC';
+            if (ok) {
+              showToast('Synchronisé avec Google Drive / Gmail !');
+              renderQueueList();
+            } else {
+              const link = document.createElement('a');
+              link.download = rec.fileName || `Photobooth-Lou-anne-${rec.id}.jpg`;
+              link.href = rec.dataUrl;
+              link.click();
+              showToast('Téléchargé localement (vérifiez l\'URL Google Script).');
+            }
+          });
+        });
+      }
+
+      document.getElementById('btn-open-queue').addEventListener('click', () => {
+        renderQueueList();
+        modalQueue.classList.add('open');
+      });
+
+      document.getElementById('btn-close-queue-modal').addEventListener('click', () => {
+        modalQueue.classList.remove('open');
+      });
+
+      document.getElementById('btn-send-all-queue').addEventListener('click', async () => {
+        const webhookUrl = (webhookUrlInput.value || localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_GOOGLE_SCRIPT_URL || '').trim();
+        if (!webhookUrl) {
+          showToast('Collez d\'abord votre URL Google Script ci-dessus !');
+          return;
+        }
+        const records = await getAllEmailRecords();
+        if (records.length === 0) {
+          showToast('Aucune strip enregistrée pour le moment.');
+          return;
+        }
+        const pending = records.filter((r) => r.status !== 'sent');
+        const listToSync = pending.length > 0 ? pending : records;
+        const forceSync = pending.length === 0;
+        showToast(`Synchronisation de ${listToSync.length} strip(s) vers Drive & Gmail...`);
+        let count = 0;
+        for (const rec of listToSync) {
+          const ok = await syncRecordWithGoogle(rec, { saveDrive: true, sendMail: Boolean(rec.email), force: forceSync });
+          if (ok) count++;
+        }
+        await renderQueueList();
+        showToast(`${count} / ${listToSync.length} strip(s) synchronisées sur Google Drive !`);
+      });
+
+      document.getElementById('btn-test-drive').addEventListener('click', async () => {
+        const statusBox = document.getElementById('drive-test-status');
+        const webhookUrl = (webhookUrlInput.value || localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_GOOGLE_SCRIPT_URL || '').trim();
+        statusBox.style.display = 'block';
+        statusBox.textContent = '⏳ Test d\'écriture dans votre dossier Google Drive en cours...';
+
+        try {
+          // Crée une mini-image de test ou prend la dernière Strip
+          const records = await getAllEmailRecords();
+          const lastRec = records[records.length - 1];
+          let testDataUrl = lastRec ? lastRec.dataUrl : '';
+          if (!testDataUrl) {
+            const c = document.createElement('canvas');
+            c.width = 400;
+            c.height = 200;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#fff6ea';
+            ctx.fillRect(0, 0, 400, 200);
+            ctx.fillStyle = '#ec2a74';
+            ctx.font = '24px Georgia';
+            ctx.fillText('TEST PHOTOBOOTH DRIVE OK', 30, 105);
+            testDataUrl = c.toDataURL('image/jpeg', 0.85);
+          }
+
+          const res = await fetch(webhookUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              folderId: GOOGLE_DRIVE_FOLDER_ID,
+              folderName: 'Photobooth - Lou-anne Le Strat',
+              saveToDrive: true,
+              saveVideoToDrive: Boolean(lastRec && lastRec.videoDataUrl),
+              sendEmail: false,
+              fileName: lastRec ? lastRec.fileName : 'Test-Photobooth-Lou-anne.jpg',
+              imageBase64: testDataUrl,
+              individualPhotos: lastRec ? (lastRec.individualPhotos || []) : [],
+              videoBase64: lastRec ? (lastRec.videoDataUrl || '') : '',
+              videoFileName: lastRec ? (lastRec.videoFileName || 'Video-Lou-anne.webm') : '',
+              videoMimeType: lastRec ? (lastRec.videoMimeType || 'video/webm') : ''
+            })
+          });
+
+          const text = await res.text();
+          let json = null;
+          try { json = JSON.parse(text); } catch (e) {}
+
+          if (json && json.ok && json.driveSaved !== false && !json.driveError) {
+            statusBox.innerHTML = '✅ <b>Succès !</b> Le fichier vient d\'être envoyé à Google Apps Script. Si vous ne voyez rien dans le dossier Drive, vérifiez que vous avez bien mis le nouveau code avec <code>DriveApp.getFolderById</code> et publié une <b>Nouvelle version</b>.';
+          } else if (json && (json.error || json.driveError)) {
+            statusBox.innerHTML = '❌ <b>Erreur renvoyée par Google :</b><br/><code>' + (json.driveError || json.error) + '</code><br/><small>👉 Dans Google Apps Script, cliquez sur le bouton <b>▷ Exécuter</b> en haut pour autoriser l\'accès à Google Drive, puis <b>Déployer > Gérer les déploiements > Modifier (crayon) > Nouvelle version > Déployer</b>.</small>';
+          } else {
+            statusBox.innerHTML = '⚠️ Réponse reçue de Google : <code>' + text.slice(0, 180) + '</code>';
+          }
+        } catch (err) {
+          statusBox.innerHTML = '⚠️ Impossible de lire la réponse directe (CORS). Vérifiez dans Google Apps Script que <b>Qui a accès</b> est sur <b>Tout le monde</b> et que vous avez cliqué sur <b>▷ Exécuter</b> pour autoriser Google Drive.';
+        }
+      });
+
+      document.getElementById('btn-clear-queue').addEventListener('click', async () => {
+        await clearAllEmailRecords();
+        await renderQueueList();
+        const statusBox = document.getElementById('drive-test-status');
+        if (statusBox) statusBox.style.display = 'none';
+        showToast('Toutes les photos et la file d\'attente ont été remises à zéro !');
+      });
+    })();
+  </script>
+</body>
+</html>
