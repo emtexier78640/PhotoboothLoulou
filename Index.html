@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fbe3ee" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Photobooth — Lou-anne Le Strat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --rose-50: #fff4f8;
+      --rose-100: #ffe3ee;
+      --rose-200: #ffc6dc;
+      --rose-300: #ff9fc3;
+      --rose-500: #f0549a;
+      --rose-600: #e23d86;
+      --rose-800: #7d1747;
+      --cream: #fffaf3;
+      --gold: #ffcf5a;
+      --radius: 24px;
+      --pop: 5px 5px 0 var(--rose-800);
+      --font: "Fredoka", "Avenir Next Rounded", "Nunito", system-ui, -apple-system, sans-serif;
+      --font-script: "Pacifico", "Brush Script MT", cursive;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+
+    html, body { margin: 0; min-height: 100%; }
+    html { overflow-x: hidden; }
+    body {
+      font-family: var(--font);
+      color: var(--rose-800);
+      background-color: var(--rose-100);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(255, 255, 255, 0.9) 0, transparent 35%),
+        radial-gradient(circle at 92% 92%, var(--rose-200) 0, transparent 40%),
+        radial-gradient(var(--rose-200) 2.2px, transparent 2.6px);
+      background-size: auto, auto, 26px 26px;
+      background-attachment: fixed;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+
+    /* Étoiles décoratives qui scintillent */
+    .stars-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .stars-bg svg { position: absolute; fill: var(--rose-500); animation: twinkle 2.8s ease-in-out infinite; }
+    .stars-bg svg:nth-child(2n) { fill: var(--gold); animation-delay: 0.9s; animation-duration: 3.4s; }
+    .stars-bg svg:nth-child(3n) { fill: #fff; animation-delay: 1.7s; }
+    @keyframes twinkle {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+      50% { transform: scale(0.6) rotate(25deg); opacity: 0.55; }
+    }
+
+    .app { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; }
+
+    .topbar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+
+    /* Boutons « bonbon » avec ombre décalée */
+    button { font-family: inherit; cursor: pointer; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 56px; padding: 12px 26px;
+      border: 3px solid var(--rose-800); border-radius: 999px;
+      background: var(--rose-600); color: #fff;
+      font-size: 1.15rem; font-weight: 600; letter-spacing: 0.3px;
+      box-shadow: 0 5px 0 var(--rose-800);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--rose-800); }
+    .btn:disabled { opacity: 0.6; cursor: default; }
+    .btn-light { background: #fff; color: var(--rose-800); }
+    .btn-sm { min-height: 40px; padding: 6px 14px; font-size: 0.92rem; border-width: 2.5px; box-shadow: 0 3px 0 var(--rose-800); }
+    .btn-sm:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rose-800); }
+    .btn-block { width: 100%; }
+    .btn-back { background: transparent; border: none; box-shadow: none; color: var(--rose-800); padding: 0 6px 0 0; min-height: 44px; font-size: 1.05rem; }
+    .btn-back:active { transform: translateX(-3px); box-shadow: none; }
+    .btn-cancel { background: var(--rose-800); }
+
+    .card {
+      background: #fff;
+      border: 3px solid var(--rose-800);
+      border-radius: var(--radius);
+      box-shadow: var(--pop);
+      padding: 18px;
+    }
+
+    h1, h2 { margin: 0; font-weight: 700; }
+    .screen-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .screen-head h2 { font-family: var(--font-script); font-weight: 400; font-size: 1.7rem; color: var(--rose-600); }
+
+    /* ACCUEIL */
+    #screen-home { text-align: center; padding-top: 3vh; }
+    .home-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px; border-radius: 999px;
+      background: #fff; border: 2.5px solid var(--rose-800); box-shadow: 0 3px 0 var(--rose-800);
+      font-weight: 600; letter-spacing: 3px; text-transform: uppercase; font-size: 0.85rem;
+      transform: rotate(-3deg);
+    }
+    .home-badge svg { width: 16px; height: 16px; fill: var(--rose-600); }
+    #screen-home h1 {
+      margin: 18px 0 4px;
+      font-size: clamp(2.6rem, 12vw, 5.4rem); line-height: 0.95; letter-spacing: 1px;
+      color: var(--rose-600);
+      text-shadow: 3px 3px 0 #fff, 6px 6px 0 var(--rose-800);
+    }
+    .home-sub { font-family: var(--font-script); font-size: clamp(1.5rem, 6vw, 2.2rem); margin: 6px 0 28px; color: var(--rose-800); }
+    .home-actions { display: grid; gap: 18px; max-width: 660px; margin: 0 auto; padding: 0 4px; }
+    .mode-card {
+      position: relative; display: flex; align-items: center; gap: 16px; text-align: left;
+      width: 100%; padding: 20px;
+      border: 3px solid var(--rose-800); border-radius: var(--radius);
+      background: #fff; color: var(--rose-800);
+      box-shadow: var(--pop);
+      transform: rotate(-1.2deg);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .mode-card + .mode-card { transform: rotate(1.2deg); }
+    .mode-card:active { transform: translate(3px, 3px) rotate(0); box-shadow: 1px 1px 0 var(--rose-800); }
+    @media (hover: hover) { .mode-card:hover { transform: rotate(0) scale(1.02); } }
+    .mode-card.primary { background: var(--rose-600); color: #fff; }
+    .mode-icon {
+      flex: 0 0 64px; height: 64px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 2rem;
+      background: var(--rose-100); border: 2.5px solid var(--rose-800);
+    }
+    .mode-card.primary .mode-icon { background: #fff; }
+    .mode-title { display: block; font-weight: 700; font-size: 1.3rem; }
+    .mode-desc { display: block; font-size: 0.95rem; opacity: 0.85; margin-top: 2px; }
+    .mode-sticker {
+      position: absolute; top: -14px; right: -8px; width: 38px; height: 38px;
+      fill: var(--gold); stroke: var(--rose-800); stroke-width: 2.5px;
+      animation: twinkle 2.4s ease-in-out infinite;
+    }
+
+    /* CAMÉRA */
+    .camera-layout { display: grid; gap: 16px; }
+    .video-wrap {
+      position: relative; width: 100%; max-width: 500px; margin: 0 auto;
+      aspect-ratio: 597 / 809; max-height: 60vh;
+      border-radius: var(--radius); overflow: hidden;
+      background: var(--rose-800);
+      border: 6px solid #fff; outline: 3px solid var(--rose-800);
+      box-shadow: 8px 8px 0 var(--rose-800);
+    }
+    #camera-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #camera-video.mirrored { transform: scaleX(-1); }
+    #countdown {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      background: rgba(125, 23, 71, 0.18);
+    }
+    .cd-star { position: relative; width: min(62%, 260px); aspect-ratio: 1; display: grid; place-items: center; animation: pulse 1s ease-in-out infinite; }
+    .cd-star svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--rose-600); stroke: #fff; stroke-width: 1.5px; filter: drop-shadow(4px 4px 0 var(--rose-800)); }
+    #countdown-number { position: relative; font-size: clamp(4rem, 22vw, 7rem); font-weight: 700; color: #fff; line-height: 1; }
+    #countdown-label { font-family: var(--font-script); font-size: 2rem; color: #fff; text-shadow: 3px 3px 0 var(--rose-800); }
+    @keyframes pulse { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(0.9) rotate(8deg); } }
+
+    .poses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 500px; margin: 0 auto; width: 100%; }
+    .pose {
+      position: relative; aspect-ratio: 597 / 809; border-radius: 14px; overflow: hidden;
+      background: #fff; border: 3px dashed var(--rose-300);
+      display: flex; align-items: flex-end; justify-content: center;
+      transition: transform 0.2s ease;
+    }
+    .pose.is-active { border: 3px solid var(--rose-600); transform: scale(1.06); }
+    .pose.is-done { border: 3px solid var(--rose-800); box-shadow: 3px 3px 0 var(--rose-800); }
+    .pose img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .pose-label {
+      position: relative; z-index: 1; margin: 0 0 6px; min-width: 24px; padding: 1px 8px; border-radius: 999px;
+      background: var(--rose-600); color: #fff; font-size: 0.75rem; font-weight: 700;
+    }
+    .camera-actions { max-width: 500px; margin: 6px auto 0; width: 100%; }
+
+    #flash-overlay { position: fixed; inset: 0; background: #fff; display: none; z-index: 50; }
+
+    /* IMPORT */
+    .import-layout { display: grid; gap: 16px; max-width: 540px; margin: 0 auto; }
+    .import-help { margin: 0; text-align: center; font-size: 1.05rem; }
+    #import-counter {
+      display: inline-block; margin-left: 6px; padding: 2px 12px; border-radius: 999px;
+      background: var(--gold); border: 2.5px solid var(--rose-800); font-weight: 700;
+    }
+    #import-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    #import-slots button {
+      position: relative; aspect-ratio: 597 / 809; border-radius: 20px; overflow: hidden;
+      border: 3px dashed var(--rose-500); background: rgba(255, 255, 255, 0.8); color: var(--rose-600);
+      font-size: 1.05rem; font-weight: 600; padding: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    }
+    #import-slots button::before {
+      content: "+"; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+      background: var(--rose-600); color: #fff; font-size: 2rem; line-height: 1;
+      border: 2.5px solid var(--rose-800); box-shadow: 0 3px 0 var(--rose-800);
+    }
+    #import-slots button:nth-child(odd) { transform: rotate(-1deg); }
+    #import-slots button:nth-child(even) { transform: rotate(1deg); }
+    #import-slots button.filled { border: 5px solid #fff; outline: 3px solid var(--rose-800); box-shadow: 5px 5px 0 var(--rose-800); }
+    #import-slots button.filled::before { content: none; }
+    #import-slots img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+    /* PRÉPARATION */
+    #screen-preparing { text-align: center; padding-top: 20vh; }
+    .spin-star { width: 110px; height: 110px; fill: var(--rose-600); stroke: var(--rose-800); stroke-width: 1.5px; animation: spin 1.2s linear infinite; filter: drop-shadow(4px 4px 0 var(--rose-800)); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #screen-preparing p { font-family: var(--font-script); font-size: 2rem; margin-top: 16px; }
+
+    /* RÉSULTAT */
+    .preview-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+    .preview-layout > *, .camera-layout > * { min-width: 0; }
+    .strip-wrap { position: relative; text-align: center; padding-top: 10px; }
+    .strip-wrap::before {
+      content: ""; position: absolute; top: 0; left: 50%; z-index: 2;
+      width: 110px; height: 30px; transform: translateX(-50%) rotate(-4deg);
+      background: rgba(255, 207, 90, 0.85); border: 2px dashed rgba(125, 23, 71, 0.3);
+    }
+    #collage-canvas {
+      width: calc(100% - 22px); max-width: 380px; height: auto;
+      border-radius: 8px; border: 8px solid #fff; outline: 3px solid var(--rose-800);
+      box-shadow: 9px 9px 0 var(--rose-800); transform: rotate(-2deg);
+      animation: drop-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    }
+    @keyframes drop-in { from { transform: translateY(-40px) rotate(-10deg) scale(0.9); opacity: 0; } to { transform: rotate(-2deg); opacity: 1; } }
+    .preview-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .preview-controls > *, .card { min-width: 0; }
+    .preview-controls h2 {
+      font-family: var(--font-script); font-weight: 400; text-align: center;
+      font-size: clamp(1.9rem, 8vw, 2.8rem); color: var(--rose-600);
+      text-shadow: 3px 3px 0 #fff; overflow-wrap: anywhere;
+    }
+    .label { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+    .segmented {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px;
+      background: #fff; border: 3px solid var(--rose-800); border-radius: 999px; box-shadow: 0 4px 0 var(--rose-800);
+    }
+    .segmented button { border: none; border-radius: 999px; min-height: 44px; background: transparent; color: var(--rose-800); font-weight: 600; font-size: 1rem; }
+    .segmented button:disabled { background: var(--rose-600); color: #fff; cursor: default; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .email-row { display: flex; gap: 8px; }
+    .email-row input {
+      flex: 1; min-width: 0; min-height: 56px; padding: 0 18px;
+      border-radius: 999px; border: 3px solid var(--rose-200); background: var(--rose-50);
+      font-family: inherit; font-size: 16px; color: var(--rose-800); outline: none;
+    }
+    .email-row input:focus { border-color: var(--rose-600); background: #fff; }
+    .domains { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+    .domains::-webkit-scrollbar { display: none; }
+    .domains button { flex: 0 0 auto; border: 2px solid var(--rose-200); border-radius: 999px; padding: 6px 12px; background: var(--rose-50); color: var(--rose-800); font-size: 0.9rem; font-weight: 500; }
+
+    /* Confettis étoiles */
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 45; overflow: hidden; }
+    #confetti svg { position: absolute; top: -40px; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+
+    /* CARNET D'ENVOIS */
+    #modal-queue {
+      position: fixed; inset: 0; z-index: 40; background: rgba(125, 23, 71, 0.4);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .sheet {
+      width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+      background: var(--rose-50); border: 3px solid var(--rose-800); border-bottom: none;
+      border-radius: 28px 28px 0 0; padding: 22px 18px max(22px, env(safe-area-inset-bottom));
+    }
+    #queue-list { display: grid; gap: 8px; margin: 12px 0; }
+    .queue-row { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--rose-200); border-radius: 16px; padding: 8px; font-size: 0.88rem; }
+    .queue-row img { width: 44px; height: 66px; object-fit: cover; border-radius: 6px; flex: 0 0 auto; }
+    .queue-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .sheet summary { cursor: pointer; font-weight: 600; }
+    .sheet input[type="url"] { width: 100%; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--rose-200); font-size: 14px; }
+    .sheet-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    #drive-test-status { margin-top: 10px; padding: 10px 14px; background: #fff; border-radius: 12px; font-size: 0.9rem; }
+
+    #toast {
+      position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+      width: max-content; max-width: calc(100% - 32px);
+      padding: 12px 22px; border-radius: 999px; background: var(--rose-800); color: #fff;
+      border: 2.5px solid #fff; font-weight: 500; text-align: center; display: none; z-index: 60;
+    }
+
+    /* Tablette paysage / ordinateur */
+    @media (min-width: 760px) {
+      body { padding: 24px 32px; }
+      .home-actions { grid-template-columns: 1fr 1fr; }
+      .mode-card { flex-direction: column; text-align: center; padding: 30px 22px; }
+      .camera-layout { grid-template-columns: minmax(0, 1fr) 160px; align-items: start; }
+      .camera-layout .video-wrap { grid-row: span 2; }
+      .poses { grid-template-columns: 1fr 1fr; max-width: none; }
+      .camera-actions { grid-column: 1 / -1; }
+      .preview-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+      #modal-queue { align-items: center; padding: 20px; }
+      .sheet { border-radius: 28px; border-bottom: 3px solid var(--rose-800); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before { animation: none !important; transition: none !important; }
+    }
+</style>
+</head>
+<body>
+
+  <!-- ====== RÉGLAGES : change le texte ici ====== -->
+  <script>
+    const PRENOM = 'Lou-anne';
+    const NOM_COMPLET = 'Lou-anne Le Strat';
+    const TITRE = 'LOU-ANNE LE STRAT';
+    const SOUS_TITRE = 'Joyeux anniversaire !';
+    const AGE = '20 ans';
+    const DATE_EVENT = '19.11.2026';
+    const LIEU = 'Ferme de Kerprat';
+  </script>
+
+  <svg width="0" height="0" style="position:absolute">
+    <symbol id="star" viewBox="0 0 40 40"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0 Z"/></symbol>
+  </svg>
+
+  <div class="stars-bg" aria-hidden="true">
+    <svg style="top:5%;left:5%;width:26px;height:26px"><use href="#star"/></svg>
+    <svg style="top:10%;right:8%;width:34px;height:34px"><use href="#star"/></svg>
+    <svg style="top:30%;left:2%;width:18px;height:18px"><use href="#star"/></svg>
+    <svg style="top:42%;right:3%;width:22px;height:22px"><use href="#star"/></svg>
+    <svg style="top:62%;left:6%;width:30px;height:30px"><use href="#star"/></svg>
+    <svg style="bottom:12%;right:12%;width:26px;height:26px"><use href="#star"/></svg>
+    <svg style="bottom:4%;left:30%;width:20px;height:20px"><use href="#star"/></svg>
+    <svg style="top:20%;left:40%;width:14px;height:14px"><use href="#star"/></svg>
+    <svg style="bottom:30%;right:30%;width:16px;height:16px"><use href="#star"/></svg>
+  </div>
+  <div id="confetti" aria-hidden="true"></div>
+
+  <div id="flash-overlay"></div>
+  <div id="toast"></div>
+
+  <main class="app">
+    <div class="topbar">
+      <button class="btn btn-light btn-sm" id="btn-open-queue">✉︎ E-mails (<span id="queue-count">0</span>)</button>
+      <button class="btn btn-light btn-sm" id="btn-fullscreen">⤢ Plein écran</button>
+    </div>
+
+    <!-- ÉCRAN 1 : ACCUEIL -->
+    <section id="screen-home">
+      <span class="home-badge"><svg><use href="#star"/></svg>Photobooth<svg><use href="#star"/></svg></span>
+      <h1 class="js-titre"></h1>
+      <p class="home-sub js-sous-titre"></p>
+      <div class="home-actions">
+        <button class="mode-card primary" id="btn-go-camera">
+          <svg class="mode-sticker"><use href="#star"/></svg>
+          <span class="mode-icon">📸</span>
+          <span><span class="mode-title">Prendre 4 photos</span><span class="mode-desc">Avec compte à rebours et flash</span></span>
+        </button>
+        <button class="mode-card" id="btn-go-import">
+          <span class="mode-icon">🖼️</span>
+          <span><span class="mode-title">Choisir 4 photos</span><span class="mode-desc">Depuis la galerie</span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ÉCRAN 2 : CAMÉRA -->
+    <section id="screen-camera" hidden>
+      <div class="screen-head">
+        <button class="btn btn-back" id="btn-back-from-camera">← Retour</button>
+        <h2 id="camera-header-title">Caméra</h2>
+        <button class="btn btn-light btn-sm" id="btn-flip-mirror">⇋ Miroir</button>
+      </div>
+      <div class="camera-layout">
+        <div class="video-wrap">
+          <video id="camera-video" class="mirrored" autoplay playsinline muted></video>
+          <div id="countdown" hidden><div class="cd-star"><svg><use href="#star"/></svg><span id="countdown-number">3</span></div><span id="countdown-label">Souris !</span></div>
+        </div>
+        <div class="poses">
+          <div class="pose" id="pose-0"><img id="slot-img-0" alt="" hidden /><span class="pose-label" id="slot-status-0">1</span></div>
+          <div class="pose" id="pose-1"><img id="slot-img-1" alt="" hidden /><span class="pose-label" id="slot-status-1">2</span></div>
+          <div class="pose" id="pose-2"><img id="slot-img-2" alt="" hidden /><span class="pose-label" id="slot-status-2">3</span></div>
+          <div class="pose" id="pose-3"><img id="slot-img-3" alt="" hidden /><span class="pose-label" id="slot-status-3">4</span></div>
+        </div>
+        <div class="camera-actions">
+          <button class="btn btn-block" id="btn-start-capture">★ C'est parti !</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉCRAN 3 : IMPORT -->
+    <section id="screen-import" hidden>
+      <div class="screen-head">
+        <button class="btn btn-back" id="btn-back-from-import">← Retour</button>
+        <h2>Tes photos</h2>
+        <span></span>
+      </div>
+      <div class="import-layout">
+        <p class="import-help">Touche une case, ou choisis les 4 d'un coup <span id="import-counter">0 / 4</span></p>
+        <div id="import-slots">
+          <button data-slot="0">Photo 1</button>
+          <button data-slot="1">Photo 2</button>
+          <button data-slot="2">Photo 3</button>
+          <button data-slot="3">Photo 4</button>
+        </div>
+        <input type="file" id="file-input" multiple accept="image/*" hidden />
+        <button class="btn btn-block" id="btn-create-strip">★ Créer ma strip</button>
+      </div>
+    </section>
+
+    <!-- ÉCRAN : PRÉPARATION -->
+    <section id="screen-preparing" hidden>
+      <svg class="spin-star"><use href="#star"/></svg>
+      <p>Un petit instant…</p>
+    </section>
+
+    <!-- ÉCRAN 4 : RÉSULTAT -->
+    <section id="screen-preview" hidden>
+      <div class="preview-layout">
+        <div class="strip-wrap"><canvas id="collage-canvas" width="1364" height="2048"></canvas></div>
+        <div class="preview-controls">
+          <h2 class="js-sous-titre"></h2>
+
+          <div>
+            <div class="label">Filtre</div>
+            <div class="segmented">
+              <button type="button" class="filter-btn" data-filter="classic" disabled>Couleur</button>
+              <button type="button" class="filter-btn" data-filter="bw">Noir &amp; blanc</button>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <button class="btn" id="btn-download">⬇ Strip</button>
+            <button class="btn btn-light" id="btn-download-video">⬇ Vidéo</button>
+          </div>
+
+          <div class="card">
+            <div class="label">Recevoir par e-mail</div>
+            <div class="email-row">
+              <input type="email" id="guest-email-input" placeholder="ton@email.com" autocomplete="off" inputmode="email" autocapitalize="off" />
+              <button class="btn" id="btn-confirm-email">Envoyer</button>
+            </div>
+            <div class="domains">
+              <button type="button" class="quick-domain-btn" data-domain="@gmail.com">@gmail.com</button>
+              <button type="button" class="quick-domain-btn" data-domain="@icloud.com">@icloud.com</button>
+              <button type="button" class="quick-domain-btn" data-domain="@outlook.fr">@outlook.fr</button>
+              <button type="button" class="quick-domain-btn" data-domain="@hotmail.fr">@hotmail.fr</button>
+              <button type="button" class="quick-domain-btn" data-domain="@orange.fr">@orange.fr</button>
+            </div>
+          </div>
+
+          <button class="btn btn-light btn-block" id="btn-restart">↺ Recommencer</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- CARNET D'ENVOIS -->
+  <section id="modal-queue" hidden>
+    <div class="sheet">
+      <div class="screen-head">
+        <h2>Carnet d'envois</h2>
+        <button class="btn btn-light btn-sm" id="btn-close-queue-modal">✕ Fermer</button>
+      </div>
+      <div id="queue-list"></div>
+      <details>
+        <summary>URL Google Apps Script</summary>
+        <p><input type="url" id="webhook-url-input" placeholder="https://script.google.com/macros/s/.../exec" /></p>
+      </details>
+      <div class="sheet-actions">
+        <button class="btn btn-sm" id="btn-send-all-queue">Tout synchroniser</button>
+        <button class="btn btn-light btn-sm" id="btn-test-drive">Tester le Drive</button>
+        <button class="btn btn-light btn-sm" id="btn-clear-queue">Remettre à zéro</button>
+      </div>
+      <div id="drive-test-status" hidden></div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      // URL Google Apps Script (Drive + Gmail) — remplace par l'URL de ton déploiement si besoin
+      const DEFAULT_GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxEgDCQ0E2PRLP0aHtLBuLf-VFFGfiGrkJE02k-tH_pm03-CsFx1MVFMCvoYoN5xNYBfQ/exec';
+      // Dossier Drive de Lou-anne : https://drive.google.com/drive/folders/1IuJ2LhzsKB2WAt0nEgn5eDKLoVG3FjaL
+      const GOOGLE_DRIVE_FOLDER_ID = '1IuJ2LhzsKB2WAt0nEgn5eDKLoVG3FjaL';
+      const DRIVE_FOLDER_NAME = 'Photobooth - ' + NOM_COMPLET;
+      const FILE_PREFIX = 'Lou-anne';
+      const WEBHOOK_STORAGE_KEY = 'louanne_photobooth_webhook_url_v2';
+      const DB_NAME = 'LouanneRoseFunPhotoboothDB';
+
+      document.querySelectorAll('.js-titre').forEach((el) => { el.textContent = TITRE; });
+      document.querySelectorAll('.js-sous-titre').forEach((el) => { el.textContent = SOUS_TITRE; });
+
+      // Dimensions de la strip (10x15 cm) et des 4 cases
+      const W = 1364, H = 2048;
+      const MARGIN = 80, GAP = 44, HEADER = 300, FOOTER = 110;
+      const SLOT_W = (W - 2 * MARGIN - GAP) / 2;
+      const SLOT_H = (H - HEADER - FOOTER - GAP) / 2;
+
+      const state = {
+        stream: null,
+        isCapturing: false,
+        cancelRequested: false,
+        isMirrored: true,
+        photos: [null, null, null, null],
+        activeImportSlot: null,
+        photoFilter: 'classic',
+        currentVideo: null
+      };
+
+      const screens = {
+        home: document.getElementById('screen-home'),
+        camera: document.getElementById('screen-camera'),
+        import: document.getElementById('screen-import'),
+        preparing: document.getElementById('screen-preparing'),
+        preview: document.getElementById('screen-preview')
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const videoEl = $('camera-video');
+      const cameraHeaderTitle = $('camera-header-title');
+      const btnBackFromCamera = $('btn-back-from-camera');
+      const btnFlipMirror = $('btn-flip-mirror');
+      const countdownBox = $('countdown');
+      const countdownNumber = $('countdown-number');
+      const flashOverlay = $('flash-overlay');
+      const btnStartCapture = $('btn-start-capture');
+      const fileInput = $('file-input');
+      const importCounter = $('import-counter');
+      const collageCanvas = $('collage-canvas');
+      const toastEl = $('toast');
+
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+
+      function showToast(message, duration = 3200) {
+        toastEl.textContent = message;
+        toastEl.style.display = 'block';
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { toastEl.style.display = 'none'; }, duration);
+      }
+
+      function playSound(type) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!playSound.ctx) playSound.ctx = new AudioCtx();
+          const ctx = playSound.ctx;
+          if (ctx.state === 'suspended') ctx.resume();
+          if (type === 'beep') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.frequency.setValueAtTime(740, ctx.currentTime);
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(); osc.stop(ctx.currentTime + 0.13);
+          } else if (type === 'shutter') {
+            const size = ctx.sampleRate * 0.08;
+            const buffer = ctx.createBuffer(1, size, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.02));
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.3, ctx.currentTime);
+            noise.connect(gain); gain.connect(ctx.destination);
+            noise.start();
+          }
+        } catch (e) {}
+      }
+
+      function triggerFlash() {
+        flashOverlay.style.display = 'block';
+        playSound('shutter');
+        setTimeout(() => { flashOverlay.style.display = 'none'; }, 120);
+      }
+
+      function switchScreen(target) {
+        Object.keys(screens).forEach((k) => { screens[k].hidden = k !== target; });
+        window.scrollTo(0, 0);
+      }
+
+      $('btn-fullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => showToast('Plein écran non supporté.'));
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // ================= CAMÉRA =================
+      async function startCameraStream() {
+        stopCameraStream();
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } }
+          });
+          state.stream = stream;
+          videoEl.srcObject = stream;
+          await videoEl.play();
+          return true;
+        } catch (err) {
+          showToast('Caméra inaccessible : vérifie les permissions du navigateur.');
+          return false;
+        }
+      }
+
+      function stopCameraStream() {
+        if (state.stream) {
+          state.stream.getTracks().forEach((t) => t.stop());
+          state.stream = null;
+        }
+        videoEl.srcObject = null;
+      }
+
+      function setSlotStatus(i, text, cls) {
+        $(`slot-status-${i}`).textContent = text;
+        $(`pose-${i}`).className = 'pose' + (cls ? ' ' + cls : '');
+      }
+
+      function resetCameraUI() {
+        state.isCapturing = false;
+        state.cancelRequested = false;
+        cameraHeaderTitle.textContent = 'Caméra';
+        btnBackFromCamera.hidden = false;
+        btnFlipMirror.hidden = false;
+        btnStartCapture.textContent = "★ C'est parti !";
+        btnStartCapture.classList.remove('btn-cancel');
+        countdownBox.hidden = true;
+        for (let i = 0; i < 4; i++) {
+          setSlotStatus(i, String(i + 1));
+          const t = $(`slot-img-${i}`);
+          t.removeAttribute('src');
+          t.hidden = true;
+        }
+      }
+
+      function captureFrameFromVideo() {
+        return new Promise((resolve) => {
+          const vw = videoEl.videoWidth || 1280;
+          const vh = videoEl.videoHeight || 720;
+          const targetRatio = SLOT_W / SLOT_H;
+          let sx = 0, sy = 0, sw = vw, sh = vh;
+          if (vw / vh > targetRatio) {
+            sw = Math.round(vh * targetRatio);
+            sx = Math.round((vw - sw) / 2);
+          } else {
+            sh = Math.round(vw / targetRatio);
+            sy = Math.round((vh - sh) / 2);
+          }
+          const outW = Math.round(SLOT_W * 2);
+          const outH = Math.round(SLOT_H * 2);
+          const c = document.createElement('canvas');
+          c.width = outW; c.height = outH;
+          const ctx = c.getContext('2d');
+          if (state.isMirrored) { ctx.translate(outW, 0); ctx.scale(-1, 1); }
+          ctx.drawImage(videoEl, sx, sy, sw, sh, 0, 0, outW, outH);
+          const dataUrl = c.toDataURL('image/jpeg', 0.92);
+          const img = new Image();
+          img.onload = () => resolve({ img, dataUrl });
+          img.src = dataUrl;
+        });
+      }
+
+      function starConfetti() {
+        const box = $('confetti');
+        const colors = ['#e23d86', '#ffcf5a', '#ff9fc3', '#ffffff', '#7d1747'];
+        for (let i = 0; i < 40; i++) {
+          const ns = 'http://www.w3.org/2000/svg';
+          const svg = document.createElementNS(ns, 'svg');
+          const use = document.createElementNS(ns, 'use');
+          use.setAttribute('href', '#star');
+          svg.appendChild(use);
+          const size = 12 + Math.random() * 22;
+          svg.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;fill:${colors[i % colors.length]};animation-duration:${2 + Math.random() * 2}s;animation-delay:${Math.random() * 0.6}s`;
+          box.appendChild(svg);
+          setTimeout(() => svg.remove(), 5000);
+        }
+      }
+
+      async function buildAndShowStrip() {
+        switchScreen('preparing');
+        await wait(600);
+        await renderCollage();
+        switchScreen('preview');
+        starConfetti();
+      }
+
+      async function runCameraSequence() {
+        if (state.isCapturing) {
+          state.cancelRequested = true;
+          resetCameraUI();
+          showToast('Séance annulée.');
+          return;
+        }
+        state.isCapturing = true;
+        state.cancelRequested = false;
+        state.photos = [null, null, null, null];
+        btnBackFromCamera.hidden = true;
+        btnFlipMirror.hidden = true;
+        btnStartCapture.textContent = 'Annuler';
+        btnStartCapture.classList.add('btn-cancel');
+
+        for (let i = 0; i < 4; i++) {
+          if (state.cancelRequested) return;
+          cameraHeaderTitle.textContent = `Pose ${i + 1} sur 4`;
+          setSlotStatus(i, 'Souris !', 'is-active');
+          countdownBox.hidden = false;
+          const startCount = i === 0 ? 3 : 2;
+          for (let c = startCount; c >= 1; c--) {
+            if (state.cancelRequested) return;
+            countdownNumber.textContent = c;
+            playSound('beep');
+            await wait(1000);
+          }
+          if (state.cancelRequested) return;
+          countdownBox.hidden = true;
+          triggerFlash();
+          const { img, dataUrl } = await captureFrameFromVideo();
+          state.photos[i] = img;
+          const t = $(`slot-img-${i}`);
+          t.src = dataUrl;
+          t.hidden = false;
+          setSlotStatus(i, '✓', 'is-done');
+          await wait(450);
+        }
+        if (state.cancelRequested) return;
+        stopCameraStream();
+        resetCameraUI();
+        await buildAndShowStrip();
+      }
+
+      $('btn-go-camera').addEventListener('click', async () => {
+        resetCameraUI();
+        switchScreen('camera');
+        await startCameraStream();
+      });
+
+      btnBackFromCamera.addEventListener('click', () => {
+        stopCameraStream();
+        resetCameraUI();
+        switchScreen('home');
+      });
+
+      btnFlipMirror.addEventListener('click', () => {
+        state.isMirrored = !state.isMirrored;
+        videoEl.classList.toggle('mirrored', state.isMirrored);
+      });
+
+      btnStartCapture.addEventListener('click', runCameraSequence);
+
+      // ================= IMPORT =================
+      const importButtons = document.querySelectorAll('#import-slots button');
+
+      function renderImportSlots() {
+        let filled = 0;
+        importButtons.forEach((btn, idx) => {
+          const img = state.photos[idx];
+          if (img) {
+            filled++;
+            btn.innerHTML = `<img src="${img.src}" alt="Photo ${idx + 1}" />`;
+            btn.classList.add('filled');
+          } else {
+            btn.textContent = `Photo ${idx + 1}`;
+            btn.classList.remove('filled');
+          }
+        });
+        importCounter.textContent = `${filled} / 4`;
+      }
+
+      function readFileAsImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('Image invalide'));
+            img.src = e.target.result;
+          };
+          reader.onerror = () => reject(new Error('Erreur de lecture'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      importButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeImportSlot = Number(btn.dataset.slot);
+          fileInput.click();
+        });
+      });
+
+      fileInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
+        if (files.length === 0) return;
+        try {
+          const loaded = await Promise.all(files.slice(0, 4).map(readFileAsImage));
+          if (loaded.length === 1 && state.activeImportSlot !== null) {
+            state.photos[state.activeImportSlot] = loaded[0];
+          } else {
+            let startIdx = state.activeImportSlot !== null ? state.activeImportSlot : 0;
+            for (const img of loaded) {
+              const empty = state.photos.findIndex((p) => p === null);
+              if (empty !== -1) state.photos[empty] = img;
+              else { state.photos[startIdx % 4] = img; startIdx++; }
+            }
+          }
+          renderImportSlots();
+          if (state.photos.filter(Boolean).length === 4 && loaded.length === 4) {
+            await wait(300);
+            await buildAndShowStrip();
+          }
+        } catch (err) {
+          showToast('Erreur lors du chargement de la photo.');
+        } finally {
+          fileInput.value = '';
+          state.activeImportSlot = null;
+        }
+      });
+
+      $('btn-create-strip').addEventListener('click', async () => {
+        const filled = state.photos.filter(Boolean).length;
+        if (filled < 4) {
+          showToast(`Sélectionne encore ${4 - filled} photo(s) !`);
+          return;
+        }
+        await buildAndShowStrip();
+      });
+
+      $('btn-go-import').addEventListener('click', () => {
+        state.photos = [null, null, null, null];
+        renderImportSlots();
+        switchScreen('import');
+      });
+
+      $('btn-back-from-import').addEventListener('click', () => switchScreen('home'));
+
+      // ================= STRIP (fond rose, étoiles, texte, 4 photos) =================
+      function drawImageCover(ctx, img, x, y, w, h, filterMode = 'classic') {
+        const imgRatio = img.width / img.height;
+        let dw, dh, ox, oy;
+        if (imgRatio > w / h) { dh = h; dw = h * imgRatio; ox = -(dw - w) / 2; oy = 0; }
+        else { dw = w; dh = w / imgRatio; ox = 0; oy = -(dh - h) / 2; }
+
+        const off = document.createElement('canvas');
+        off.width = w; off.height = h;
+        const octx = off.getContext('2d');
+        octx.drawImage(img, ox, oy, dw, dh);
+
+        if (filterMode === 'bw') {
+          const data = octx.getImageData(0, 0, w, h);
+          const d = data.data;
+          for (let i = 0; i < d.length; i += 4) {
+            let l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            l = Math.max(0, Math.min(255, (l - 128) * 1.12 + 128));
+            d[i] = d[i + 1] = d[i + 2] = l;
+          }
+          octx.putImageData(data, 0, 0);
+        }
+        ctx.drawImage(off, x, y, w, h);
+      }
+
+      // Couleurs de la strip
+      const STRIP_BG = '#ffe3ee';
+      const STRIP_DEEP = '#e23d86';
+      const STRIP_DARK = '#7d1747';
+
+      function drawStar(ctx, cx, cy, size, color) {
+        const s = size / 40;
+        ctx.save();
+        ctx.translate(cx - size / 2, cy - size / 2);
+        ctx.scale(s, s);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(20, 0);
+        ctx.bezierCurveTo(22, 14, 26, 18, 40, 20);
+        ctx.bezierCurveTo(26, 22, 22, 26, 20, 40);
+        ctx.bezierCurveTo(18, 26, 14, 22, 0, 20);
+        ctx.bezierCurveTo(14, 18, 18, 14, 20, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Fond rose à pois + étoiles, positions en proportion de la taille
+      function drawBackground(ctx, w, h) {
+        ctx.fillStyle = STRIP_BG;
+        ctx.fillRect(0, 0, w, h);
+        const k = w / 1364;
+        const step = 46 * k;
+        ctx.fillStyle = '#ffc6dc';
+        for (let y = step / 2; y < h; y += step) {
+          for (let x = ((y / step) % 2 < 1 ? step / 2 : step); x < w; x += step) {
+            ctx.beginPath();
+            ctx.arc(x, y, 4.5 * k, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        [[0.08, 0.06, 80, STRIP_DEEP], [0.92, 0.07, 60, '#ffcf5a'], [0.17, 0.13, 34, '#ffcf5a'],
+         [0.84, 0.135, 36, STRIP_DEEP], [0.06, 0.965, 56, '#ffcf5a'], [0.94, 0.96, 76, STRIP_DEEP],
+         [0.5, 0.97, 40, STRIP_DARK], [0.3, 0.975, 26, STRIP_DEEP], [0.7, 0.975, 26, '#ffcf5a']]
+          .forEach(([x, y, size, c]) => drawStar(ctx, x * w, y * h, size * k, c));
+      }
+
+      function drawTitle(ctx, width, headerH) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const off = width * 0.005;
+        ctx.font = `700 ${Math.round(width * 0.078)}px Fredoka, "Avenir Next Rounded", sans-serif`;
+        ctx.fillStyle = STRIP_DARK;
+        ctx.fillText(TITRE, width / 2 + off * 2, headerH * 0.42 + off * 2, width * 0.74);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(TITRE, width / 2 + off, headerH * 0.42 + off, width * 0.74);
+        ctx.fillStyle = STRIP_DEEP;
+        ctx.fillText(TITRE, width / 2, headerH * 0.42, width * 0.74);
+        if (SOUS_TITRE) {
+          ctx.fillStyle = STRIP_DARK;
+          ctx.font = `${Math.round(width * 0.042)}px Pacifico, "Brush Script MT", cursive`;
+          ctx.fillText(SOUS_TITRE, width / 2, headerH * 0.78, width * 0.8);
+        }
+      }
+
+      // Photo aux coins arrondis avec un liseré blanc
+      function drawPhotoFramed(ctx, img, x, y, w, h, filterMode) {
+        const r = w * 0.04;
+        const b = w * 0.022;
+        ctx.save();
+        // ombre décalée bordeaux puis cadre blanc
+        ctx.fillStyle = STRIP_DARK;
+        ctx.beginPath();
+        ctx.roundRect(x - b + b * 1.3, y - b + b * 1.3, w + 2 * b, h + 2 * b, r + b);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.roundRect(x - b, y - b, w + 2 * b, h + 2 * b, r + b);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.clip();
+        if (img) drawImageCover(ctx, img, x, y, w, h, filterMode);
+        else { ctx.fillStyle = '#f9c9dc'; ctx.fillRect(x, y, w, h); }
+        ctx.restore();
+      }
+
+      async function renderCollage(options = { isFilterChange: false }) {
+        try {
+          await Promise.race([
+            Promise.all([document.fonts.load('700 40px Fredoka'), document.fonts.load('40px Pacifico')]),
+            wait(1500)
+          ]);
+        } catch (e) {}
+        collageCanvas.width = W;
+        collageCanvas.height = H;
+        const ctx = collageCanvas.getContext('2d');
+
+        drawBackground(ctx, W, H);
+        drawTitle(ctx, W, HEADER);
+
+        for (let i = 0; i < 4; i++) {
+          const x = MARGIN + (i % 2) * (SLOT_W + GAP);
+          const y = HEADER + Math.floor(i / 2) * (SLOT_H + GAP);
+          drawPhotoFramed(ctx, state.photos[i], x, y, SLOT_W, SLOT_H, state.photoFilter);
+        }
+
+        const finalDataUrl = collageCanvas.toDataURL('image/jpeg', 0.95);
+
+        if (!options.isFilterChange) {
+          await autoSaveStripForDrive(finalDataUrl);
+        } else if (currentStripRecordId) {
+          const s = `${stamp()}-${state.photoFilter}`;
+          await updateRecordFields(currentStripRecordId, {
+            dataUrl: finalDataUrl,
+            fileName: `Strip-${FILE_PREFIX}-${s}.jpg`,
+            individualPhotos: exportIndividualPhotosBase64(s, state.photoFilter)
+          });
+        }
+
+        generateFourPhotosVideo(state.photoFilter).then(async (videoInfo) => {
+          if (videoInfo && currentStripRecordId) {
+            const rec = await updateRecordFields(currentStripRecordId, {
+              videoDataUrl: videoInfo.dataUrl,
+              videoMimeType: videoInfo.mimeType,
+              videoFileName: videoInfo.fileName
+            });
+            if (rec && !rec.videoDriveSaved) {
+              await syncRecordWithGoogle(rec, { saveDrive: true, sendMail: false });
+            }
+          }
+        });
+      }
+
+      // ================= VIDÉO DES 4 PHOTOS =================
+      let videoToken = 0;
+
+      function blobToDataURL(blob) {
+        return new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(blob);
+        });
+      }
+
+      async function generateFourPhotosVideo(filterMode = 'classic') {
+        const photos = state.photos.filter(Boolean);
+        if (photos.length === 0) return null;
+        const myToken = ++videoToken;
+        const btnVideo = $('btn-download-video');
+        btnVideo.textContent = 'Vidéo…';
+        const resetBtn = () => { btnVideo.textContent = '⬇ Vidéo'; };
+
+        try {
+          const VW = 682, VH = 1024, VHEADER = 150, VM = 50;
+          const vCanvas = document.createElement('canvas');
+          vCanvas.width = VW; vCanvas.height = VH;
+          const vCtx = vCanvas.getContext('2d');
+
+          const frames = photos.map((img) => {
+            const f = document.createElement('canvas');
+            f.width = VW; f.height = VH;
+            const ctx = f.getContext('2d');
+            drawBackground(ctx, VW, VH);
+            drawTitle(ctx, VW, VHEADER);
+            drawPhotoFramed(ctx, img, VM, VHEADER, VW - 2 * VM, VH - VHEADER - VM - 20, filterMode);
+            return f;
+          });
+
+          if (typeof vCanvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+            resetBtn();
+            return null;
+          }
+
+          const candidates = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+          const chosenMime = candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+          const stream = vCanvas.captureStream(30);
+          const recorder = chosenMime
+            ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 1400000 })
+            : new MediaRecorder(stream);
+          const chunks = [];
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+          const done = new Promise((r) => { recorder.onstop = () => r(); });
+
+          vCtx.drawImage(frames[0], 0, 0);
+          recorder.start();
+          for (const idx of [0, 1, 2, 3, 0, 1, 2, 3]) {
+            if (myToken !== videoToken) {
+              if (recorder.state !== 'inactive') recorder.stop();
+              return null;
+            }
+            const frame = frames[idx % frames.length];
+            for (let s = 0; s < 6; s++) { vCtx.drawImage(frame, 0, 0); await wait(60); }
+          }
+          if (recorder.state !== 'inactive') recorder.stop();
+          await done;
+          stream.getTracks().forEach((t) => t.stop());
+          if (myToken !== videoToken) return null;
+
+          const finalMime = recorder.mimeType || chosenMime || 'video/webm';
+          const ext = finalMime.includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(chunks, { type: finalMime });
+          const info = {
+            blob,
+            dataUrl: await blobToDataURL(blob),
+            mimeType: finalMime.split(';')[0],
+            ext,
+            fileName: `Video-${FILE_PREFIX}-${stamp()}.${ext}`
+          };
+          state.currentVideo = info;
+          resetBtn();
+          return info;
+        } catch (err) {
+          console.warn('Erreur génération vidéo:', err);
+          resetBtn();
+          return null;
+        }
+      }
+
+      // ================= ACTIONS DU RÉSULTAT =================
+      const filterButtons = document.querySelectorAll('.filter-btn');
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          filterButtons.forEach((b) => { b.disabled = b === btn; });
+          state.photoFilter = btn.dataset.filter;
+          renderCollage({ isFilterChange: true });
+        });
+      });
+
+      function downloadDataUrl(dataUrl, name) {
+        const a = document.createElement('a');
+        a.download = name;
+        a.href = dataUrl;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      $('btn-download').addEventListener('click', () => {
+        downloadDataUrl(collageCanvas.toDataURL('image/jpeg', 0.95), `Photobooth-${FILE_PREFIX}-${stamp()}.jpg`);
+        showToast('Strip téléchargée !');
+      });
+
+      $('btn-download-video').addEventListener('click', async () => {
+        let info = state.currentVideo;
+        if (!info) {
+          showToast('Création de la vidéo en cours…');
+          info = await generateFourPhotosVideo(state.photoFilter);
+        }
+        if (!info || !info.dataUrl) {
+          showToast('Impossible de générer la vidéo sur cet appareil.');
+          return;
+        }
+        downloadDataUrl(info.dataUrl, info.fileName);
+        showToast('Vidéo téléchargée !');
+      });
+
+      $('btn-restart').addEventListener('click', () => {
+        stopCameraStream();
+        state.photos = [null, null, null, null];
+        state.photoFilter = 'classic';
+        state.currentVideo = null;
+        filterButtons.forEach((b) => { b.disabled = b.dataset.filter === 'classic'; });
+        switchScreen('home');
+      });
+
+      // ================= DRIVE + E-MAILS =================
+      const guestEmailInput = $('guest-email-input');
+      const queueCountEl = $('queue-count');
+      const modalQueue = $('modal-queue');
+      const queueList = $('queue-list');
+      const webhookUrlInput = $('webhook-url-input');
+      let currentStripRecordId = null;
+
+      webhookUrlInput.value = localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_GOOGLE_SCRIPT_URL;
+      webhookUrlInput.addEventListener('change', () => {
+        localStorage.setItem(WEBHOOK_STORAGE_KEY, webhookUrlInput.value.trim());
+        showToast('URL Google Script enregistrée !');
+      });
+      const getWebhookUrl = () => (webhookUrlInput.value || localStorage.getItem(WEBHOOK_STORAGE_KEY) || DEFAULT_GOOGLE_SCRIPT_URL || '').trim();
+
+      document.querySelectorAll('.quick-domain-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          let val = guestEmailInput.value.trim();
+          if (val.includes('@')) val = val.split('@')[0];
+          guestEmailInput.value = val + btn.dataset.domain;
+          guestEmailInput.focus();
+        });
+      });
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('emails')) {
+              db.createObjectStore('emails', { keyPath: 'id', autoIncrement: true });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function exportIndividualPhotosBase64(fileStamp, filterMode = 'classic') {
+        const list = [];
+        state.photos.forEach((img, idx) => {
+          if (!img) return;
+          const c = document.createElement('canvas');
+          const tw = 1000;
+          const th = Math.round(tw * (img.height / img.width || 0.75));
+          c.width = tw; c.height = th;
+          drawImageCover(c.getContext('2d'), img, 0, 0, tw, th, filterMode);
+          list.push({ fileName: `Photo-${idx + 1}-${FILE_PREFIX}-${fileStamp}.jpg`, base64: c.toDataURL('image/jpeg', 0.84) });
+        });
+        return list;
+      }
+
+      async function createStripRecord(dataUrl) {
+        const db = await openDB();
+        const now = new Date();
+        const s = stamp();
+        const individualPhotos = exportIndividualPhotosBase64(s, state.photoFilter);
+        return new Promise((resolve, reject) => {
+          const store = db.transaction('emails', 'readwrite').objectStore('emails');
+          const record = {
+            email: '',
+            dataUrl,
+            fileName: `Strip-${FILE_PREFIX}-${s}.jpg`,
+            individualPhotos,
+            videoDataUrl: state.currentVideo ? state.currentVideo.dataUrl : '',
+            videoMimeType: state.currentVideo ? state.currentVideo.mimeType : '',
+            videoFileName: state.currentVideo ? state.currentVideo.fileName : `Video-${FILE_PREFIX}-${s}.webm`,
+            driveSaved: false,
+            videoDriveSaved: false,
+            emailSent: false,
+            status: 'pending',
+            createdAt: now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+          };
+          const req = store.add(record);
+          req.onsuccess = () => resolve({ ...record, id: req.result });
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function updateRecordFields(id, updates) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const store = db.transaction('emails', 'readwrite').objectStore('emails');
+          const getReq = store.get(id);
+          getReq.onsuccess = () => {
+            const data = getReq.result;
+            if (!data) return resolve(null);
+            Object.assign(data, updates);
+            const mailDone = !data.email || data.emailSent;
+            data.status = data.driveSaved && mailDone ? 'sent' : 'pending';
+            store.put(data);
+            resolve(data);
+          };
+          getReq.onerror = () => reject(getReq.error);
+        });
+      }
+
+      async function getAllRecords() {
+        try {
+          const db = await openDB();
+          return new Promise((resolve, reject) => {
+            const req = db.transaction('emails', 'readonly').objectStore('emails').getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function clearAllRecords() {
+        try {
+          const db = await openDB();
+          await new Promise((resolve, reject) => {
+            const req = db.transaction('emails', 'readwrite').objectStore('emails').clear();
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+          });
+          currentStripRecordId = null;
+          await refreshQueueBadge();
+        } catch (e) {}
+      }
+
+      async function refreshQueueBadge() {
+        const records = await getAllRecords();
+        const pending = records.filter((r) => r.status !== 'sent').length;
+        queueCountEl.textContent = pending || records.length;
+      }
+      refreshQueueBadge();
+
+      // Template d'e-mail HTML dans la DA rose bonbon fun (#ffe3ee / #e23d86 / #7d1747 / #ffcf5a)
+      function buildEmailHtml(hasVideo) {
+        const driveUrl = `https://drive.google.com/drive/folders/${GOOGLE_DRIVE_FOLDER_ID}`;
+        const attachmentLine = hasVideo
+          ? 'Retrouve en pièce jointe <strong>ta strip photo</strong> et <strong>ta vidéo souvenir</strong> !'
+          : 'Retrouve en pièce jointe <strong>ta strip photo</strong> en haute définition !';
+        return `<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+<body style="margin:0;padding:24px 12px;background-color:#ffe3ee;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;color:#7d1747;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background-color:#ffffff;border:3px solid #7d1747;border-radius:26px;box-shadow:6px 6px 0 #7d1747;">
+    <tr>
+      <td align="center" style="padding:32px 26px 18px 26px;background-color:#ffe3ee;border-radius:23px 23px 0 0;border-bottom:3px solid #7d1747;">
+        <div style="display:inline-block;padding:6px 16px;border-radius:999px;background-color:#ffffff;border:2.5px solid #7d1747;font-size:11px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:#7d1747;margin-bottom:14px;">✦ PHOTOBOOTH · ${AGE.toUpperCase()} ✦</div>
+        <h1 style="margin:0;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;font-size:32px;font-weight:800;letter-spacing:1px;color:#e23d86;line-height:1.08;">${TITRE}</h1>
+        <div style="margin-top:8px;font-family:Georgia,'Brush Script MT',cursive;font-style:italic;font-size:24px;color:#7d1747;">Merci d'être venue !</div>
+        <div style="margin-top:14px;display:inline-block;padding:6px 16px;border-radius:999px;background-color:#ffcf5a;border:2.5px solid #7d1747;font-size:12px;font-weight:700;letter-spacing:1.2px;color:#7d1747;">★ ${DATE_EVENT} &nbsp;·&nbsp; ${LIEU} ★</div>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding:24px 26px 28px 26px;background-color:#ffffff;border-radius:0 0 23px 23px;">
+        <p style="margin:0 0 20px 0;font-size:15px;line-height:1.6;color:#7d1747;">
+          Merci d'être venue fêter les <strong>${AGE} de ${PRENOM}</strong> à la ${LIEU} !<br/>
+          ${attachmentLine}
+        </p>
+        <img src="cid:stripPhoto" alt="Strip Photobooth ${NOM_COMPLET}" style="display:block;width:100%;max-width:340px;height:auto;margin:0 auto 24px auto;border:6px solid #ffffff;outline:3px solid #7d1747;border-radius:12px;box-shadow:7px 7px 0 #7d1747;" />
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+          <tr>
+            <td align="center" bgcolor="#e23d86" style="border-radius:999px;border:3px solid #7d1747;box-shadow:0 4px 0 #7d1747;">
+              <a href="${driveUrl}" target="_blank" style="display:inline-block;padding:12px 26px;font-family:'Trebuchet MS',Helvetica,Arial,sans-serif;font-size:14px;font-weight:700;letter-spacing:0.5px;color:#ffffff;text-decoration:none;">★ Voir toutes les photos ★</a>
+            </td>
+          </tr>
+        </table>
+        <p style="margin:22px 0 0 0;font-size:12px;color:#b84b7d;">✦ ${NOM_COMPLET} · ${AGE} · ${DATE_EVENT} · ${LIEU} ✦</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+      }
+
+      function buildEmailText(hasVideo) {
+        const driveUrl = `https://drive.google.com/drive/folders/${GOOGLE_DRIVE_FOLDER_ID}`;
+        return [
+          `PHOTOBOOTH ${AGE.toUpperCase()} — ${TITRE}`,
+          `${DATE_EVENT} · ${LIEU}`,
+          '',
+          `Merci d'être venue fêter les ${AGE} de ${PRENOM} !`,
+          hasVideo
+            ? 'Retrouve ta strip photo et ta vidéo souvenir en pièces jointes de cet e-mail.'
+            : 'Retrouve ta strip photo en pièce jointe de cet e-mail.',
+          '',
+          `Toutes les photos : ${driveUrl}`
+        ].join('\n');
+      }
+
+      async function syncRecordWithGoogle(record, options = { saveDrive: true, sendMail: false, force: false }) {
+        const webhookUrl = getWebhookUrl();
+        if (!webhookUrl || !navigator.onLine) return false;
+
+        const hasVideo = Boolean(record.videoDataUrl);
+        const needPhotoDrive = options.saveDrive && (options.force || !record.driveSaved);
+        const needVideoDrive = options.saveDrive && hasVideo && (options.force || !record.videoDriveSaved);
+        const needMail = options.sendMail && Boolean(record.email) && (options.force || !record.emailSent);
+        if (!needPhotoDrive && !needVideoDrive && !needMail) return true;
+
+        const payload = JSON.stringify({
+          folderId: GOOGLE_DRIVE_FOLDER_ID,
+          folderName: DRIVE_FOLDER_NAME,
+          saveToDrive: needPhotoDrive,
+          saveVideoToDrive: needVideoDrive,
+          sendEmail: needMail,
+          fileName: record.fileName || `Strip-${FILE_PREFIX}-${record.id}.jpg`,
+          videoFileName: record.videoFileName || `Video-${FILE_PREFIX}-${record.id}.webm`,
+          videoMimeType: record.videoMimeType || 'video/webm',
+          email: needMail ? record.email : '',
+          senderName: `Photobooth — ${NOM_COMPLET}`,
+          subject: `★ Tes souvenirs du photobooth — ${AGE} de ${PRENOM} !`,
+          htmlBody: needMail ? buildEmailHtml(hasVideo) : '',
+          textBody: needMail ? buildEmailText(hasVideo) : '',
+          imageBase64: record.dataUrl || '',
+          individualPhotos: needPhotoDrive ? (record.individualPhotos || []) : [],
+          videoBase64: (needVideoDrive || needMail) ? (record.videoDataUrl || '') : ''
+        });
+
+        try {
+          const res = await fetch(webhookUrl, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payload
+          });
+          let data = null;
+          try { data = await res.json(); } catch (e) {}
+          if (data && data.ok === false) {
+            showToast('Erreur Script Google : ' + data.error, 6000);
+            return false;
+          }
+          const driveError = Boolean(data && data.driveError);
+          if (driveError) showToast('Erreur Drive : ' + data.driveError, 6000);
+          const updates = {};
+          if (needPhotoDrive && !driveError) updates.driveSaved = true;
+          if (needVideoDrive && !driveError) updates.videoDriveSaved = true;
+          if (needMail) updates.emailSent = true;
+          await updateRecordFields(record.id, updates);
+          await refreshQueueBadge();
+          return !driveError || needMail;
+        } catch (err) {
+          // Repli no-cors si le navigateur bloque la redirection Google
+          try {
+            await fetch(webhookUrl, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: payload
+            });
+            const updates = {};
+            if (needPhotoDrive) updates.driveSaved = true;
+            if (needVideoDrive) updates.videoDriveSaved = true;
+            if (needMail) updates.emailSent = true;
+            await updateRecordFields(record.id, updates);
+            await refreshQueueBadge();
+            return true;
+          } catch (err2) {
+            return false;
+          }
+        }
+      }
+
+      async function autoSaveStripForDrive(dataUrl) {
+        try {
+          const rec = await createStripRecord(dataUrl);
+          currentStripRecordId = rec.id;
+          await refreshQueueBadge();
+          syncRecordWithGoogle(rec, { saveDrive: true, sendMail: false }).catch((e) => console.warn(e));
+        } catch (e) {
+          console.warn('Erreur sauvegarde locale :', e);
+        }
+      }
+
+      async function syncAllPendingRecords() {
+        const records = await getAllRecords();
+        for (const rec of records.filter((r) => r.status !== 'sent')) {
+          await syncRecordWithGoogle(rec, { saveDrive: true, sendMail: Boolean(rec.email) });
+        }
+      }
+      window.addEventListener('online', syncAllPendingRecords);
+      syncAllPendingRecords();
+
+      $('btn-confirm-email').addEventListener('click', async () => {
+        const email = guestEmailInput.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showToast('Entre une adresse e-mail valide.');
+          guestEmailInput.focus();
+          return;
+        }
+        const btn = $('btn-confirm-email');
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+          let info = state.currentVideo || await generateFourPhotosVideo(state.photoFilter);
+          const videoFields = info ? { videoDataUrl: info.dataUrl, videoMimeType: info.mimeType, videoFileName: info.fileName } : {};
+          let record = currentStripRecordId
+            ? await updateRecordFields(currentStripRecordId, { email, emailSent: false, ...videoFields })
+            : null;
+          if (!record) {
+            const created = await createStripRecord(collageCanvas.toDataURL('image/jpeg', 0.92));
+            currentStripRecordId = created.id;
+            record = await updateRecordFields(created.id, { email, emailSent: false, ...videoFields });
+          }
+          await refreshQueueBadge();
+          const ok = await syncRecordWithGoogle(record, { saveDrive: true, sendMail: true, force: true });
+          guestEmailInput.value = '';
+          showToast(ok
+            ? `Strip + vidéo envoyées à ${email} !`
+            : `E-mail ${email} enregistré (envoi dès le retour du Wi-Fi).`);
+        } catch (e) {
+          showToast('Erreur lors de la sauvegarde.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Envoyer';
+        }
+      });
+
+      // ================= CARNET D'ENVOIS =================
+      async function renderQueueList() {
+        const records = await getAllRecords();
+        await refreshQueueBadge();
+        if (records.length === 0) {
+          queueList.textContent = 'Aucune strip enregistrée pour le moment.';
+          return;
+        }
+        queueList.innerHTML = '';
+        records.slice().reverse().forEach((r) => {
+          const row = document.createElement('div');
+          row.className = 'queue-row';
+          const drive = r.driveSaved ? 'Drive ✓' : 'Drive en attente';
+          const video = r.videoDataUrl ? ' · vidéo ✓' : '';
+          const mail = r.email ? (r.emailSent ? ' · mail ✓' : ' · mail en attente') : ' · sans e-mail';
+          const img = document.createElement('img');
+          img.src = r.dataUrl;
+          img.alt = 'Strip';
+          const label = document.createElement('span');
+          label.textContent = ` ${r.email || r.fileName || 'Strip #' + r.id} — ${r.createdAt} · ${drive}${video}${mail} `;
+          const btn = document.createElement('button');
+          btn.textContent = 'Sync';
+          btn.className = 'btn btn-sm';
+          btn.addEventListener('click', async () => {
+            btn.textContent = '…';
+            const ok = await syncRecordWithGoogle(r, { saveDrive: true, sendMail: Boolean(r.email), force: true });
+            btn.textContent = 'Sync';
+            if (ok) {
+              showToast('Synchronisé !');
+              renderQueueList();
+            } else {
+              downloadDataUrl(r.dataUrl, r.fileName || `Photobooth-${FILE_PREFIX}-${r.id}.jpg`);
+              showToast("Téléchargé localement (vérifie l'URL Google Script).");
+            }
+          });
+          row.append(img, label, btn);
+          queueList.appendChild(row);
+        });
+      }
+
+      $('btn-open-queue').addEventListener('click', () => {
+        renderQueueList();
+        modalQueue.hidden = false;
+      });
+      $('btn-close-queue-modal').addEventListener('click', () => { modalQueue.hidden = true; });
+
+      $('btn-send-all-queue').addEventListener('click', async () => {
+        if (!getWebhookUrl()) { showToast("Colle d'abord l'URL Google Script !"); return; }
+        const records = await getAllRecords();
+        if (records.length === 0) { showToast('Aucune strip enregistrée.'); return; }
+        const pending = records.filter((r) => r.status !== 'sent');
+        const list = pending.length > 0 ? pending : records;
+        const force = pending.length === 0;
+        showToast(`Synchronisation de ${list.length} strip(s)…`);
+        let count = 0;
+        for (const rec of list) {
+          if (await syncRecordWithGoogle(rec, { saveDrive: true, sendMail: Boolean(rec.email), force })) count++;
+        }
+        await renderQueueList();
+        showToast(`${count} / ${list.length} strip(s) synchronisées.`);
+      });
+
+      $('btn-test-drive').addEventListener('click', async () => {
+        const box = $('drive-test-status');
+        box.hidden = false;
+        box.textContent = 'Test en cours…';
+        try {
+          const c = document.createElement('canvas');
+          c.width = 400; c.height = 200;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 400, 200);
+          ctx.fillStyle = '#000'; ctx.font = '24px sans-serif';
+          ctx.fillText('TEST PHOTOBOOTH OK', 60, 105);
+          const res = await fetch(getWebhookUrl(), {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              folderId: GOOGLE_DRIVE_FOLDER_ID,
+              folderName: DRIVE_FOLDER_NAME,
+              saveToDrive: true,
+              saveVideoToDrive: false,
+              sendEmail: false,
+              fileName: `Test-${FILE_PREFIX}.jpg`,
+              imageBase64: c.toDataURL('image/jpeg', 0.85),
+              individualPhotos: []
+            })
+          });
+          const text = await res.text();
+          let json = null;
+          try { json = JSON.parse(text); } catch (e) {}
+          if (json && json.ok && !json.driveError) box.textContent = '✅ Succès : fichier test envoyé au Drive.';
+          else if (json && (json.error || json.driveError)) box.textContent = '❌ Erreur Google : ' + (json.driveError || json.error);
+          else box.textContent = '⚠️ Réponse : ' + text.slice(0, 180);
+        } catch (err) {
+          box.textContent = '⚠️ Réponse illisible (CORS). Vérifie que le script Google est accessible à « Tout le monde ».';
+        }
+      });
+
+      $('btn-clear-queue').addEventListener('click', async () => {
+        await clearAllRecords();
+        await renderQueueList();
+        $('drive-test-status').hidden = true;
+        showToast('File d\'attente remise à zéro.');
+      });
+    })();
+  </script>
+</body>
+</html>
